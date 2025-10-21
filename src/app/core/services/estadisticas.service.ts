@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of, delay } from 'rxjs';
+import { Observable, of, delay, map } from 'rxjs';
 import { ApiEndpoints } from '../utils/api-endpoints';
 import { 
   EstadisticasGlobales, 
@@ -18,7 +18,8 @@ import {
   EstadisticasCompletas,
   EstadisticasPorProgramaMejoradasResponse,
   EstadisticasPorPeriodoMejoradasResponse,
-  CursosVeranoResponse
+  CursosVeranoResponse,
+  TendenciaTemporal
 } from '../models/estadisticas.model';
 
 @Injectable({
@@ -227,6 +228,15 @@ export class EstadisticasService {
   getCursosVeranoEstadisticas(): Observable<CursosVeranoResponse> {
     console.log('🏖️ Obteniendo estadísticas de cursos de verano desde:', ApiEndpoints.MODULO_ESTADISTICO.CURSOS_VERANO);
     return this.http.get<CursosVeranoResponse>(ApiEndpoints.MODULO_ESTADISTICO.CURSOS_VERANO);
+  }
+
+  /**
+   * Obtiene solo las tendencias temporales de cursos de verano (OPTIMIZADO)
+   * Carga más rápida, solo datos temporales
+   */
+  getCursosVeranoTendenciasTemporales(): Observable<{tendenciasTemporales: TendenciaTemporal[]}> {
+    console.log('📈 [OPTIMIZADO] Obteniendo tendencias temporales desde:', ApiEndpoints.MODULO_ESTADISTICO.CURSOS_VERANO_TENDENCIAS_TEMPORALES);
+    return this.http.get<{tendenciasTemporales: TendenciaTemporal[]}>(ApiEndpoints.MODULO_ESTADISTICO.CURSOS_VERANO_TENDENCIAS_TEMPORALES);
   }
 
   // ===== MÉTODOS PARA ENDPOINTS MEJORADOS =====
@@ -629,12 +639,16 @@ export class EstadisticasService {
       params = params.set('fechaFin', filtros.fechaFin);
     }
 
-    console.log('📄 Exportando PDF con filtros:', filtros);
-    console.log('🔗 URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_PDF);
+    console.log('📄 [DEBUG] Exportando PDF con filtros:', filtros);
+    console.log('🔗 [DEBUG] URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_PDF);
 
+    // ✅ Código simplificado - el backend ahora funciona correctamente
     return this.http.get(ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_PDF, {
       params,
-      responseType: 'blob'
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/pdf'
+      }
     });
   }
 
@@ -661,12 +675,78 @@ export class EstadisticasService {
       params = params.set('fechaFin', filtros.fechaFin);
     }
 
-    console.log('📊 Exportando Excel con filtros:', filtros);
-    console.log('🔗 URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_EXCEL);
+    console.log('📊 [DEBUG] Exportando Excel con filtros:', filtros);
+    console.log('🔗 [DEBUG] URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_EXCEL);
 
+    // ✅ Código simplificado - el backend ahora funciona correctamente
     return this.http.get(ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_EXCEL, {
       params,
-      responseType: 'blob'
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }
+    });
+  }
+
+  // ===== MÉTODOS DE EXPORTACIÓN ESPECÍFICOS =====
+
+  /**
+   * Exporta reporte PDF del Dashboard General
+   */
+  exportarReporteGeneral(): Observable<Blob> {
+    console.log('📄 [DEBUG] Exportando PDF del Dashboard General...');
+    console.log('🔗 [DEBUG] URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_PDF_GENERAL);
+
+    return this.http.get(ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_PDF_GENERAL, {
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/pdf'
+      }
+    });
+  }
+
+  /**
+   * Exporta reporte Excel del Dashboard General
+   */
+  exportarExcelGeneral(): Observable<Blob> {
+    console.log('📊 [DEBUG] Exportando Excel del Dashboard General...');
+    console.log('🔗 [DEBUG] URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_EXCEL_GENERAL);
+
+    return this.http.get(ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_EXCEL_GENERAL, {
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }
+    });
+  }
+
+  /**
+   * Exporta reporte PDF de Cursos de Verano
+   */
+  exportarReporteCursosVerano(): Observable<Blob> {
+    console.log('📄 [DEBUG] Exportando PDF de Cursos de Verano...');
+    console.log('🔗 [DEBUG] URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_PDF_CURSOS_VERANO);
+
+    return this.http.get(ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_PDF_CURSOS_VERANO, {
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/pdf'
+      }
+    });
+  }
+
+  /**
+   * Exporta reporte Excel de Cursos de Verano
+   */
+  exportarExcelCursosVerano(): Observable<Blob> {
+    console.log('📊 [DEBUG] Exportando Excel de Cursos de Verano...');
+    console.log('🔗 [DEBUG] URL:', ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_EXCEL_CURSOS_VERANO);
+
+    return this.http.get(ApiEndpoints.MODULO_ESTADISTICO.EXPORTAR_EXCEL_CURSOS_VERANO, {
+      responseType: 'blob',
+      headers: {
+        'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }
     });
   }
 
