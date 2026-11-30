@@ -3,6 +3,7 @@ import {
   demandaPorMateria,
   demandaPorPrograma,
   etiquetaTendencia,
+  historial,
   iconoTendencia,
   mesDeMayorDemanda,
   proyeccionTotal,
@@ -54,13 +55,13 @@ function respuesta(cambios: Partial<CursosVeranoResponse> = {}): CursosVeranoRes
           porcentajeVariacion: -7,
         },
       ],
-      prediccionesTemporales: {
-        mesPico: 'Junio',
-        demandaActualMesPico: 16,
-        demandaEstimadaMesPico: 19,
-        mesesRecomendados: [],
-      },
-      confiabilidad: 'MEDIA',
+      prediccionesTemporales: { mesPico: 'Junio', demandaActualMesPico: 16 },
+      periodoBase: '2025-2',
+      historialPorPeriodo: [
+        { periodo: '2024-2', solicitudes: 15 },
+        { periodo: '2025-2', solicitudes: 20 },
+      ],
+      confiabilidad: 'BAJA',
       fechaPrediccion: '2026-11-30',
     },
     ...cambios,
@@ -97,16 +98,30 @@ describe('cursos-verano.datos', () => {
     expect(demandaPorPrograma(null)).toEqual([]);
   });
 
-  it('calcula la variación de la demanda total estimada', () => {
-    expect(proyeccionTotal(respuesta())).toEqual({ actual: 20, estimada: 25, porcentajeVariacion: 25 });
+  it('compara la demanda estimada con la del periodo base, no con el total filtrado', () => {
+    expect(proyeccionTotal(respuesta())).toEqual({
+      actual: 20,
+      estimada: 25,
+      porcentajeVariacion: 25,
+      periodoBase: '2025-2',
+      confiabilidad: 'BAJA',
+    });
+    expect(historial(respuesta()).map((h) => h.periodo)).toEqual(['2024-2', '2025-2']);
   });
 
-  it('no proyecta sin solicitudes', () => {
-    const vacia = respuesta({
-      resumen: { totalSolicitudes: 0, materiasUnicas: 0, programasParticipantes: 0, tasaAprobacion: 0 },
+  it('no proyecta cuando el backend no tiene historial suficiente', () => {
+    const base = respuesta();
+    const sinHistorial = respuesta({
+      predicciones: {
+        ...base.predicciones,
+        demandaEstimadaProximoPeriodo: null,
+        confiabilidad: null,
+        historialPorPeriodo: [{ periodo: '2025-2', solicitudes: 20 }],
+      },
     });
-    expect(proyeccionTotal(vacia)).toBeNull();
+    expect(proyeccionTotal(sinHistorial)).toBeNull();
     expect(proyeccionTotal(null)).toBeNull();
+    expect(historial(null)).toEqual([]);
   });
 
   it('encuentra el mes con más solicitudes', () => {

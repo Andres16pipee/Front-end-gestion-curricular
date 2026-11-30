@@ -28,16 +28,17 @@ import { descargarBlob } from '@core/utils/download.util';
 import { CursosVeranoResponse } from '@features/modulo-estadistico/models/cursos-verano.model';
 import { SnackbarService } from '@core/services/snackbar.service';
 import { RecomendacionesCursosVeranoComponent } from './recomendaciones-cursos-verano/recomendaciones-cursos-verano.component';
-import { COLORS, conAlfa } from '@core/design-system/design-tokens';
 import {
   Tendencia,
   demandaPorMateria,
   demandaPorPrograma,
   etiquetaTendencia,
+  historial,
   iconoTendencia,
   mesDeMayorDemanda,
   proyeccionTotal,
 } from './cursos-verano.datos';
+import { graficoMeses, graficoPeriodos } from './cursos-verano.graficos';
 
 interface FiltrosCursosVerano {
   periodoAcademico?: string;
@@ -50,9 +51,9 @@ Chart.register(...registerables);
 
 /**
  * Panel de cursos de verano: para planear la oferta. Muestra la demanda observada por materia,
- * programa y mes junto con la proyección del backend (regresión lineal sobre la demanda mensual)
- * y las recomendaciones que se derivan de ella. Los estados de las solicitudes ya están en el
- * resumen general, así que aquí no se repiten.
+ * programa, periodo y mes junto con la proyección del backend (regresión lineal sobre las
+ * solicitudes de cada periodo) y las recomendaciones que se derivan de ella. Los estados de las
+ * solicitudes ya están en el resumen general, así que aquí no se repiten.
  */
 @Component({
   selector: 'app-cursos-verano-dashboard',
@@ -90,12 +91,14 @@ export class CursosVeranoDashboardComponent implements OnInit, OnDestroy {
   readonly materias = computed(() => demandaPorMateria(this.data()));
   readonly programas = computed(() => demandaPorPrograma(this.data()));
   readonly proyeccion = computed(() => proyeccionTotal(this.data()));
+  readonly historial = computed(() => historial(this.data()));
   readonly mesPico = computed(() => mesDeMayorDemanda(this.data()));
   readonly recomendaciones = computed(() => this.data()?.recomendaciones ?? []);
   readonly alertasCriticas = computed(() => this.data()?.predicciones?.alertasCriticas ?? []);
   readonly totalAvisos = computed(() => this.recomendaciones().length + this.alertasCriticas().length);
 
   private chartTendencias: Chart | null = null;
+  private chartPeriodos: Chart | null = null;
 
   ngOnInit(): void {
     this.filtrosForm = this.fb.group({
@@ -184,43 +187,27 @@ export class CursosVeranoDashboardComponent implements OnInit, OnDestroy {
     return iconoTendencia(tendencia);
   }
 
-  // ===== Gráfico =====
+  // ===== Gráficos =====
 
-  /** Espera a que la vista cree el <canvas> (tras el cambio de señales) antes de dibujar. */
+  /** Espera a que la vista cree los <canvas> (tras el cambio de señales) antes de dibujar. */
   private dibujarTendencia(): void {
     requestAnimationFrame(() => {
-      const canvas = document.getElementById('tendenciasChart') as HTMLCanvasElement | null;
-      const meses = this.data()?.tendenciasTemporales ?? [];
-      if (!canvas || meses.length === 0) {
-        return;
-      }
       this.destruirGrafico();
-      this.chartTendencias = new Chart(canvas, {
-        type: 'line',
-        data: {
-          labels: meses.map((t) => t.mes),
-          datasets: [
-            {
-              label: 'Solicitudes',
-              data: meses.map((t) => t.solicitudes),
-              borderColor: COLORS.tertiary,
-              backgroundColor: conAlfa(COLORS.tertiary, 0.1),
-              fill: true,
-              tension: 0.1,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-        },
-      });
+      const porPeriodo = document.getElementById('periodosChart') as HTMLCanvasElement | null;
+      if (porPeriodo && this.historial().length > 0) {
+        this.chartPeriodos = new Chart(porPeriodo, graficoPeriodos(this.historial(), this.proyeccion()?.estimada));
+      }
+      const porMes = document.getElementById('tendenciasChart') as HTMLCanvasElement | null;
+      const meses = this.data()?.tendenciasTemporales ?? [];
+      if (porMes && meses.length > 0) {
+        this.chartTendencias = new Chart(porMes, graficoMeses(meses));
+      }
     });
   }
 
   private destruirGrafico(): void {
+    this.chartPeriodos?.destroy();
+    this.chartPeriodos = null;
     this.chartTendencias?.destroy();
     this.chartTendencias = null;
   }

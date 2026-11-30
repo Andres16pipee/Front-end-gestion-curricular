@@ -223,9 +223,8 @@
 .chart-card mat-card-header {
   background: var(--color-primario);
   color: white;
-  margin: -16px -16px 16px -16px;
+  margin-bottom: 16px;
   padding: 16px;
-  border-radius: var(--radio-sm) var(--radio-sm) 0 0;
 }
 
 .chart-card mat-card-title {

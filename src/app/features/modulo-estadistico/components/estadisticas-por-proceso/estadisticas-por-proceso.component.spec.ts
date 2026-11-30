@@ -3,7 +3,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
 import { EstadisticasService } from '@features/modulo-estadistico/services/estadisticas.service';
 import { EstadisticasPorProcesoResponse, ProcesoDetallado } from '@features/modulo-estadistico/models/generales.model';
-import { EstadisticasPorProcesoComponent } from './estadisticas-por-proceso.component';
+import { EstadisticasPorProcesoComponent, nombreProceso } from './estadisticas-por-proceso.component';
 
 describe('EstadisticasPorProcesoComponent', () => {
   let fixture: ComponentFixture<EstadisticasPorProcesoComponent>;
@@ -49,11 +49,9 @@ describe('EstadisticasPorProcesoComponent', () => {
 
     expect(servicio.getEstadisticasDetalladasPorProceso).toHaveBeenCalledWith({});
     const procesos = component.procesosData();
-    expect(procesos.map((p) => p.nombre)).toEqual(['Reingreso', 'Homologacion', 'ECAES']);
+    expect(procesos.map((p) => p.clave)).toEqual(['Reingreso', 'Homologacion', 'ECAES']);
+    expect(procesos.map((p) => p.nombre)).toEqual(['Reingreso', 'Homologación', 'Pruebas ECAES']);
     expect(procesos.map((p) => p.porcentajeAprobacion)).toEqual([50, 50, 0]);
-    expect(procesos[0].nombreFormateado).toBe('Reingreso de Estudiante');
-    expect(procesos[1].nombreFormateado).toBe('Homologación de Asignaturas');
-    expect(procesos[2].nombreFormateado).toBe('Pruebas ECAES');
   });
 
   it('pone 0 en los conteos que faltan', () => {
@@ -96,48 +94,29 @@ describe('EstadisticasPorProcesoComponent', () => {
     expect(servicio.getEstadisticasDetalladasPorProceso).not.toHaveBeenCalled();
   });
 
-  it('da clase e icono a cada clave del backend (TipoProcesoSolicitud)', () => {
-    const claves = ['Homologacion', 'Paz y Salvo', 'Reingreso', 'Cursos de Verano', 'ECAES'];
-    expect(claves.map((c) => component.getProcesoClass(c))).toEqual([
-      'homologacion',
-      'paz',
-      'reingreso',
-      'cursos',
-      'ecaes',
-    ]);
-    expect(claves.map((c) => component.getProcesoIcon(c))).toEqual([
-      'swap_horiz',
-      'verified',
-      'person_add',
-      'school',
-      'quiz',
+  it('nombra cada clave del backend (TipoProcesoSolicitud), sin importar tildes ni mayúsculas', () => {
+    const claves = ['Homologacion', 'PAZ Y SALVO', 'Reingreso', 'Cursos de Verano', 'ECAES', 'Otro'];
+    expect(claves.map(nombreProceso)).toEqual([
+      'Homologación',
+      'Paz y Salvo',
+      'Reingreso',
+      'Cursos de Verano',
+      'Pruebas ECAES',
+      'Otro',
     ]);
   });
 
-  it('ignora tildes y mayúsculas y usa valores por defecto para un proceso desconocido', () => {
-    expect(component.getProcesoClass('Homologación')).toBe('homologacion');
-    expect(component.getProcesoIcon('PAZ Y SALVO')).toBe('verified');
-    expect(component.getProcesoClass('Otro')).toBe('default');
-    expect(component.getProcesoIcon('Otro')).toBe('description');
-  });
-
-  it('pinta cada tarjeta con la clase e icono de su proceso', () => {
-    servicio.getEstadisticasDetalladasPorProceso.and.returnValue(
-      of({
-        ...respuesta,
-        estadisticasPorProceso: {
-          'Paz y Salvo': detalle('Paz y Salvo', 3, 1),
-          'Cursos de Verano': detalle('Cursos de Verano', 2, 1),
-        },
-      })
-    );
+  it('muestra el gráfico y alterna con una tabla con las mismas cifras', () => {
     fixture.detectChanges();
-    const tarjetas = [...fixture.nativeElement.querySelectorAll('.proceso-card')] as HTMLElement[];
-    expect(tarjetas[0].classList).toContain('proceso-paz');
-    expect(tarjetas[1].classList).toContain('proceso-cursos');
-    expect(tarjetas.map((t) => t.querySelector('.proceso-icon mat-icon')?.textContent?.trim())).toEqual([
-      'verified',
-      'school',
-    ]);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('canvas')).not.toBeNull();
+    expect(el.querySelector('table')).toBeNull();
+
+    (el.querySelector('.acciones button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const filas = [...el.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((c) => c.textContent?.trim()));
+    // Proceso, total, aprobadas, enviadas, en proceso, rechazadas, aprobación
+    expect(filas[0]).toEqual(['Reingreso', '10', '5', '4', '0', '1', '50 %']);
+    expect((el.querySelector('.grafico') as HTMLElement).hidden).toBeTrue();
   });
 });

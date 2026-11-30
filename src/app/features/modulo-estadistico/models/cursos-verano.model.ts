@@ -20,27 +20,39 @@ export interface ProgramaPrediccion {
   // Backend ya no envía: pendiente, rSquared, modeloUtilizado
 }
 
+/** Mes con más solicitudes (dato observado). */
 export interface PrediccionesTemporales {
   mesPico: string;
   demandaActualMesPico: number;
-  /** El backend la calcula como un 20 % fijo sobre el mes pico: no se muestra. */
-  demandaEstimadaMesPico: number;
-  /** Lista fija en el backend (julio, agosto, septiembre), no sale de los datos: no se muestra. */
-  mesesRecomendados: string[];
 }
 
+/** Solicitudes de un periodo académico: un punto del historial con el que se proyecta. */
+export interface DemandaPorPeriodo {
+  periodo: string;
+  solicitudes: number;
+}
+
+export type Confiabilidad = 'ALTA' | 'MEDIA' | 'BAJA';
+
+/**
+ * Proyección del backend: regresión lineal sobre las solicitudes de cada periodo. Con menos de dos periodos no hay
+ * estimación (demandaEstimadaProximoPeriodo y confiabilidad en null) y las listas de tendencia van vacías.
+ */
 export interface PrediccionesCursosVerano {
-  demandaEstimadaProximoPeriodo: number;
+  demandaEstimadaProximoPeriodo: number | null;
+  /** Último periodo del historial: la demanda "actual" de las proyecciones es la de este periodo. */
+  periodoBase?: string | null;
+  historialPorPeriodo?: DemandaPorPeriodo[];
   materiasConTendenciaCreciente: MateriaPrediccion[];
   materiasConTendenciaDecreciente: MateriaPrediccion[];
   materiasEstables: MateriaPrediccion[];
   programasConTendenciaCreciente: ProgramaPrediccion[];
-  todasLasPrediccionesPorPrograma: ProgramaPrediccion[]; // Lista completa de todos los programas
+  todasLasPrediccionesPorPrograma?: ProgramaPrediccion[];
   programasConTendenciaDecreciente: ProgramaPrediccion[];
-  prediccionesTemporales: PrediccionesTemporales;
-  /** Valor fijo en el backend ("MEDIA" o "BAJA" si el cálculo falla), no una medida del modelo: no se muestra. */
-  confiabilidad: 'ALTA' | 'MEDIA' | 'BAJA';
-  fechaPrediccion: string;
+  prediccionesTemporales?: PrediccionesTemporales | null;
+  /** BAJA con dos periodos; con tres o más según el R² del ajuste. */
+  confiabilidad: Confiabilidad | null;
+  fechaPrediccion?: string;
   estadisticasRecomendaciones?: EstadisticasRecomendaciones;
   alertasCriticas?: AlertaCritica[];
 }

@@ -123,11 +123,19 @@
         @if (proyeccion(); as p) {
           <p class="kpi-value">{{ p.estimada | number }}</p>
           <p class="kpi-description">
-            Próximo periodo ({{ p.porcentajeVariacion > 0 ? '+' : '' }}{{ p.porcentajeVariacion }} % frente al actual)
+            Próximo periodo: {{ p.porcentajeVariacion > 0 ? '+' : '' }}{{ p.porcentajeVariacion }} % frente a
+            {{ p.periodoBase }}
           </p>
+          @if (p.confiabilidad) {
+            <p class="confianza" [class]="'confianza confianza-' + p.confiabilidad.toLowerCase()">
+              Confianza {{ p.confiabilidad.toLowerCase() }}
+            </p>
+          }
         } @else {
           <p class="kpi-value">—</p>
-          <p class="kpi-description">Sin solicitudes para proyectar</p>
+          <p class="kpi-description">
+            Se necesitan al menos 2 periodos de historial para proyectar (hay {{ historial().length }}).
+          </p>
         }
       </mat-card-content>
     </mat-card>
@@ -182,31 +190,54 @@
         </mat-card>
       </div>
 
-      <mat-card class="chart-card">
-        <mat-card-header>
-          <mat-card-title><mat-icon>show_chart</mat-icon> Solicitudes por mes</mat-card-title>
-          @if (mesPico(); as pico) {
+      <div class="chart-row">
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title><mat-icon>bar_chart</mat-icon> Solicitudes por periodo</mat-card-title>
             <mat-card-subtitle>
-              Mes de mayor demanda: {{ pico.mes }} ({{ pico.solicitudes | number }} solicitudes)
+              @if (proyeccion()) {
+                Historial y proyección del siguiente periodo (barra clara)
+              } @else {
+                Historial; la proyección aparece desde 2 periodos
+              }
             </mat-card-subtitle>
-          }
-        </mat-card-header>
-        <mat-card-content>
-          @if (mesPico()) {
-            <div class="chart-container">
-              <canvas id="tendenciasChart" aria-label="Gráfico de solicitudes de cursos de verano por mes"></canvas>
-            </div>
-          } @else {
-            <p class="no-data">No hay solicitudes para los filtros seleccionados.</p>
-          }
-        </mat-card-content>
-      </mat-card>
+          </mat-card-header>
+          <mat-card-content>
+            @if (historial().length > 0) {
+              <div class="chart-container">
+                <canvas id="periodosChart" role="img" aria-label="Solicitudes de cursos de verano por periodo"></canvas>
+              </div>
+            } @else {
+              <p class="no-data">No hay solicitudes para los filtros seleccionados.</p>
+            }
+          </mat-card-content>
+        </mat-card>
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title><mat-icon>show_chart</mat-icon> Solicitudes por mes</mat-card-title>
+            @if (mesPico(); as pico) {
+              <mat-card-subtitle>
+                Mes de mayor demanda: {{ pico.mes }} ({{ pico.solicitudes | number }} solicitudes)
+              </mat-card-subtitle>
+            }
+          </mat-card-header>
+          <mat-card-content>
+            @if (mesPico()) {
+              <div class="chart-container">
+                <canvas id="tendenciasChart" role="img" aria-label="Solicitudes de cursos de verano por mes"></canvas>
+              </div>
+            } @else {
+              <p class="no-data">No hay solicitudes para los filtros seleccionados.</p>
+            }
+          </mat-card-content>
+        </mat-card>
+      </div>
 
       <p class="nota-metodo">
         <mat-icon>info</mat-icon>
-        La demanda estimada se calcula con una regresión lineal sobre las solicitudes de cada mes del periodo y se
-        limita a entre el 80 % y el 200 % de la demanda actual. Con menos de dos meses de datos es una estimación
-        conservadora.
+        La demanda estimada sale de una regresión lineal sobre las solicitudes de cada periodo (no de los meses de un
+        mismo periodo). Con menos de dos periodos no se proyecta. La confianza es baja con dos periodos y, desde tres,
+        depende de qué tan bien se ajusta la recta (R²). "Próximo periodo" compara con el último periodo del historial.
       </p>
     </div>
   }
@@ -226,8 +257,10 @@
           <tr>
             <th scope="col">{{ columna }}</th>
             <th scope="col" class="num">Solicitudes</th>
-            <th scope="col" class="num">Estimada</th>
-            <th scope="col">Tendencia</th>
+            @if (proyeccion()) {
+              <th scope="col" class="num">Próximo periodo</th>
+              <th scope="col">Tendencia</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -238,24 +271,26 @@
                 {{ fila.solicitudes | number }}
                 <span class="porcentaje">{{ fila.porcentaje | number: '1.0-1' }} %</span>
               </td>
-              <td class="num">
-                @if (fila.estimada !== null) {
-                  {{ fila.estimada | number }}
-                  <span class="porcentaje">{{ fila.variacion > 0 ? '+' : '' }}{{ fila.variacion }}</span>
-                } @else {
-                  —
-                }
-              </td>
-              <td>
-                @if (fila.tendencia) {
-                  <span class="tendencia" [class]="'tendencia tendencia-' + fila.tendencia.toLowerCase()">
-                    <mat-icon>{{ iconoTendencia(fila.tendencia) }}</mat-icon>
-                    {{ etiquetaTendencia(fila.tendencia) }}
-                  </span>
-                } @else {
-                  —
-                }
-              </td>
+              @if (proyeccion()) {
+                <td class="num">
+                  @if (fila.estimada !== null) {
+                    {{ fila.estimada | number }}
+                    <span class="porcentaje">{{ fila.variacion > 0 ? '+' : '' }}{{ fila.variacion }}</span>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  @if (fila.tendencia) {
+                    <span class="tendencia" [class]="'tendencia tendencia-' + fila.tendencia.toLowerCase()">
+                      <mat-icon>{{ iconoTendencia(fila.tendencia) }}</mat-icon>
+                      {{ etiquetaTendencia(fila.tendencia) }}
+                    </span>
+                  } @else {
+                    —
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>

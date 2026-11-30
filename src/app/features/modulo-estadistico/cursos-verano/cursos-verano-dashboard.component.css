@@ -151,6 +151,29 @@
   color: var(--color-primario);
 }
 
+/* Confianza de la proyección: siempre con texto, el color solo la refuerza */
+.confianza {
+  display: inline-block;
+  margin: 0.5rem 0 0;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radio-pill);
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+
+.confianza-alta {
+  color: var(--notif-exito-borde);
+}
+
+.confianza-media {
+  color: var(--neutro-600);
+}
+
+.confianza-baja {
+  color: var(--notif-error-titulo);
+}
+
 .kpi-value {
   margin: 0 0 0.25rem;
   font-size: var(--text-cifra-size);

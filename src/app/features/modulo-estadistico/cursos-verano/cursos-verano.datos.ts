@@ -1,6 +1,8 @@
 import {
   AnalisisPrograma,
+  Confiabilidad,
   CursosVeranoResponse,
+  DemandaPorPeriodo,
   MateriaPrediccion,
   ProgramaPrediccion,
   TopMateria,
@@ -19,11 +21,13 @@ export interface FilaDemanda {
   tendencia: Tendencia | null;
 }
 
-/** Demanda total del periodo y la estimada para el siguiente, con su variación. */
+/** Demanda del periodo base y la estimada para el siguiente, con su variación y la confianza del ajuste. */
 export interface Proyeccion {
   actual: number;
   estimada: number;
   porcentajeVariacion: number;
+  periodoBase: string | null;
+  confiabilidad: Confiabilidad | null;
 }
 
 function clave(nombre: string): string {
@@ -65,14 +69,30 @@ export function demandaPorPrograma(datos: CursosVeranoResponse | null): FilaDema
   return unir(datos?.analisisPorPrograma, datos?.predicciones?.todasLasPrediccionesPorPrograma ?? []);
 }
 
-/** Null sin solicitudes: sin datos no hay nada que proyectar. */
+/** Solicitudes de cada periodo con las que el backend proyecta, del más antiguo al periodo base. */
+export function historial(datos: CursosVeranoResponse | null): DemandaPorPeriodo[] {
+  return datos?.predicciones?.historialPorPeriodo ?? [];
+}
+
+/**
+ * Demanda estimada del siguiente periodo frente a la del periodo base. Null si el backend no proyectó (menos de dos
+ * periodos de historial).
+ */
 export function proyeccionTotal(datos: CursosVeranoResponse | null): Proyeccion | null {
-  const actual = datos?.resumen?.totalSolicitudes ?? 0;
-  const estimada = datos?.predicciones?.demandaEstimadaProximoPeriodo;
-  if (actual === 0 || estimada === undefined || estimada === null) {
+  const p = datos?.predicciones;
+  const estimada = p?.demandaEstimadaProximoPeriodo;
+  if (estimada === undefined || estimada === null) {
     return null;
   }
-  return { actual, estimada, porcentajeVariacion: Math.round(((estimada - actual) / actual) * 100) };
+  const periodos = historial(datos);
+  const actual = periodos.at(-1)?.solicitudes ?? 0;
+  return {
+    actual,
+    estimada,
+    porcentajeVariacion: actual > 0 ? Math.round(((estimada - actual) / actual) * 100) : 0,
+    periodoBase: p?.periodoBase ?? null,
+    confiabilidad: p?.confiabilidad ?? null,
+  };
 }
 
 /** Mes con más solicitudes, o null si ningún mes tiene. */

@@ -1,22 +1,19 @@
 <mat-card class="estadisticas-por-proceso-card">
   <mat-card-header>
-    <mat-card-title>
-      <mat-icon>analytics</mat-icon>
-      Estadísticas por Proceso
-    </mat-card-title>
-    <mat-card-subtitle> Detalle de solicitudes por proceso académico </mat-card-subtitle>
+    <mat-card-title>Solicitudes por proceso</mat-card-title>
+    <mat-card-subtitle>Cuántas tiene cada proceso y en qué estado están</mat-card-subtitle>
   </mat-card-header>
 
   <mat-card-content>
     @if (loading()) {
-      <div class="loading-container">
+      <div class="estado-carga">
         <mat-spinner diameter="40"></mat-spinner>
         <p>Cargando estadísticas...</p>
       </div>
     }
 
     @if (error()) {
-      <div class="error-container">
+      <div class="estado-carga">
         <mat-icon class="error-icon">error</mat-icon>
         <p>{{ error() }}</p>
         <button mat-raised-button color="primary" (click)="cargarDatos()">
@@ -27,69 +24,57 @@
     }
 
     @if (!loading() && !error() && procesosData().length > 0) {
-      <div class="procesos-container">
-        <div class="procesos-grid">
-          @for (proceso of procesosData(); track proceso) {
-            <div class="proceso-card" [class]="'proceso-' + getProcesoClass(proceso.nombre)">
-              <div class="proceso-header">
-                <div class="proceso-icon">
-                  <mat-icon>{{ getProcesoIcon(proceso.nombre) }}</mat-icon>
-                </div>
-                <div class="proceso-info">
-                  <h3 class="proceso-nombre">{{ proceso.nombreFormateado }}</h3>
-                  <div class="proceso-total">
-                    <span class="total-solicitudes">{{ proceso.totalSolicitudes || 0 }}</span>
-                    <span class="label">solicitudes</span>
-                  </div>
-                </div>
-              </div>
-              @if (proceso.totalSolicitudes && proceso.totalSolicitudes > 0) {
-                <div class="proceso-stats">
-                  <div class="stat-row">
-                    <div class="stat-item aprobadas">
-                      <mat-icon>check_circle</mat-icon>
-                      <span class="stat-value">{{ proceso.aprobadas || 0 }}</span>
-                      <span class="stat-label">Aprobadas</span>
-                    </div>
-                    <div class="stat-item rechazadas">
-                      <mat-icon>cancel</mat-icon>
-                      <span class="stat-value">{{ proceso.rechazadas || 0 }}</span>
-                      <span class="stat-label">Rechazadas</span>
-                    </div>
-                  </div>
-                  <div class="stat-row">
-                    <div class="stat-item en-proceso">
-                      <mat-icon>pending</mat-icon>
-                      <span class="stat-value">{{ proceso.enProceso || 0 }}</span>
-                      <span class="stat-label">En Proceso</span>
-                    </div>
-                    <div class="stat-item enviadas">
-                      <mat-icon>send</mat-icon>
-                      <span class="stat-value">{{ proceso.enviadas || 0 }}</span>
-                      <span class="stat-label">Enviadas</span>
-                    </div>
-                  </div>
-                  <div class="stat-row">
-                    @if (proceso.porcentajeAprobacion !== undefined) {
-                      <div class="stat-item porcentaje">
-                        <mat-icon>trending_up</mat-icon>
-                        <span class="stat-value">{{ proceso.porcentajeAprobacion | number: '1.1-1' }}%</span>
-                        <span class="stat-label">Aprobación</span>
-                      </div>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </div>
+      <div class="acciones">
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          [attr.aria-pressed]="verTabla()"
+          (click)="verTabla.set(!verTabla())"
+        >
+          <mat-icon>{{ verTabla() ? 'bar_chart' : 'table_rows' }}</mat-icon>
+          {{ verTabla() ? 'Ver gráfico' : 'Ver como tabla' }}
+        </button>
       </div>
+
+      <div class="grafico" [hidden]="verTabla()">
+        <canvas #grafico role="img" aria-label="Solicitudes por proceso, apiladas por estado"></canvas>
+      </div>
+
+      @if (verTabla()) {
+        <div class="tabla-scroll">
+          <table class="tabla-procesos">
+            <thead>
+              <tr>
+                <th scope="col">Proceso</th>
+                <th scope="col" class="num">Total</th>
+                @for (estado of estados; track estado.clave) {
+                  <th scope="col" class="num">{{ estado.etiqueta }}</th>
+                }
+                <th scope="col" class="num">Aprobación</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (proceso of procesosData(); track proceso.clave) {
+                <tr>
+                  <th scope="row">{{ proceso.nombre }}</th>
+                  <td class="num">{{ proceso.totalSolicitudes | number }}</td>
+                  @for (estado of estados; track estado.clave) {
+                    <td class="num">{{ proceso[estado.clave] | number }}</td>
+                  }
+                  <td class="num">{{ proceso.porcentajeAprobacion | number: '1.0-1' }} %</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     }
 
     @if (!loading() && !error() && procesosData().length === 0) {
-      <div class="no-data">
+      <div class="estado-carga">
         <mat-icon>info</mat-icon>
-        <p>No hay estadísticas de procesos disponibles</p>
+        <p>No hay solicitudes para los filtros seleccionados.</p>
       </div>
     }
   </mat-card-content>

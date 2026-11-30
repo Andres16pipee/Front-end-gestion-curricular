@@ -1,47 +1,55 @@
-import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, OnChanges, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  LOCALE_ID,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatButtonModule } from '@angular/material/button';
+import { Chart, registerables } from 'chart.js';
 import { Subscription } from 'rxjs';
 import { EstadisticasService } from '@features/modulo-estadistico/services/estadisticas.service';
 import { EstadisticasPorProcesoResponse, ProcesoDetallado } from '@features/modulo-estadistico/models/generales.model';
+import { ESTADOS_APILADOS, FilaProceso, graficoProcesos } from '../../dashboard-estadistico.graficos';
 
-interface ProcesoData {
-  nombre: string;
-  nombreFormateado: string;
+Chart.register(...registerables);
+
+export interface ProcesoData extends FilaProceso {
+  clave: string;
   totalSolicitudes: number;
-  aprobadas: number;
-  rechazadas: number;
-  enProceso: number;
-  enviadas: number;
   porcentajeAprobacion: number;
 }
 
-interface PresentacionProceso {
-  nombre: string;
-  clase: string;
-  icono: string;
+/**
+ * Nombre visible de cada proceso, por la clave que envía el backend (TipoProcesoSolicitud: "Homologacion",
+ * "Paz y Salvo", "Reingreso", "Cursos de Verano", "ECAES"), sin tildes y en minúsculas. Cortos, porque van en el eje.
+ */
+const NOMBRES_PROCESO: Record<string, string> = {
+  reingreso: 'Reingreso',
+  homologacion: 'Homologación',
+  'cursos de verano': 'Cursos de Verano',
+  ecaes: 'Pruebas ECAES',
+  'paz y salvo': 'Paz y Salvo',
+};
+
+export function nombreProceso(clave: string): string {
+  return NOMBRES_PROCESO[clave.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()] ?? clave;
 }
 
 /**
- * Presentación de cada proceso, por la clave que envía el backend (TipoProcesoSolicitud: "Homologacion",
- * "Paz y Salvo", "Reingreso", "Cursos de Verano", "ECAES"), sin tildes y en minúsculas.
+ * Solicitudes por proceso en barras apiladas por estado: compara el volumen de los procesos y cómo se resolvieron.
+ * Trae una tabla con las mismas cifras para quien no puede leer el gráfico (lector de pantalla, colores).
  */
-const PRESENTACION_PROCESOS: Record<string, PresentacionProceso> = {
-  reingreso: { nombre: 'Reingreso de Estudiante', clase: 'reingreso', icono: 'person_add' },
-  homologacion: { nombre: 'Homologación de Asignaturas', clase: 'homologacion', icono: 'swap_horiz' },
-  'cursos de verano': { nombre: 'Cursos de Verano', clase: 'cursos', icono: 'school' },
-  ecaes: { nombre: 'Pruebas ECAES', clase: 'ecaes', icono: 'quiz' },
-  'paz y salvo': { nombre: 'Paz y Salvo', clase: 'paz', icono: 'verified' },
-};
-
-function presentacionProceso(nombre: string): PresentacionProceso | undefined {
-  const clave = nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-  return PRESENTACION_PROCESOS[clave];
-}
-
 @Component({
   selector: 'app-estadisticas-por-proceso',
   imports: [CommonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatButtonModule],
@@ -51,6 +59,7 @@ function presentacionProceso(nombre: string): PresentacionProceso | undefined {
 })
 export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnChanges {
   private estadisticasService = inject(EstadisticasService);
+  private locale = inject(LOCALE_ID);
 
   readonly autoLoad = input(true);
   readonly periodoAcademico = input<string>();
@@ -59,8 +68,12 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
   readonly procesosData = signal<ProcesoData[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly verTabla = signal(false);
+  readonly estados = ESTADOS_APILADOS;
 
-  private subscription: Subscription = new Subscription();
+  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('grafico');
+  private grafico: Chart | null = null;
+  private subscription = new Subscription();
 
   ngOnInit(): void {
     if (this.autoLoad()) {
@@ -76,20 +89,18 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
 
   ngOnDestroy(): void {
     this.subscription.unsubscribe();
+    this.grafico?.destroy();
   }
 
   cargarDatos(): void {
     this.loading.set(true);
     this.error.set(null);
 
-    // Preparar filtros
     const filtros: { periodoAcademico?: string; idPrograma?: number } = {};
-
     const periodoAcademico = this.periodoAcademico();
     if (periodoAcademico && periodoAcademico.trim() !== '' && periodoAcademico !== 'todos') {
       filtros.periodoAcademico = periodoAcademico.trim();
     }
-
     const idPrograma = this.idPrograma();
     if (idPrograma !== undefined && idPrograma !== null && !isNaN(idPrograma) && idPrograma > 0) {
       filtros.idPrograma = idPrograma;
@@ -99,24 +110,24 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
       next: (response: EstadisticasPorProcesoResponse) => {
         this.procesosData.set(this.procesarDatos(response.estadisticasPorProceso));
         this.loading.set(false);
+        this.dibujar();
       },
       error: () => {
         this.loading.set(false);
         this.error.set('Error al cargar estadísticas por proceso');
       },
     });
-
     this.subscription.add(sub);
   }
 
   private procesarDatos(estadisticasPorProceso: Record<string, ProcesoDetallado>): ProcesoData[] {
     return Object.entries(estadisticasPorProceso)
-      .map(([nombre, datos]) => {
+      .map(([clave, datos]) => {
         const total = datos.totalSolicitudes || 0;
         const aprobadas = datos.aprobadas || 0;
         return {
-          nombre,
-          nombreFormateado: this.formatearNombreProceso(nombre),
+          clave,
+          nombre: nombreProceso(clave),
           totalSolicitudes: total,
           aprobadas,
           rechazadas: datos.rechazadas || 0,
@@ -128,15 +139,13 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
       .sort((a, b) => b.totalSolicitudes - a.totalSolicitudes);
   }
 
-  private formatearNombreProceso(nombre: string): string {
-    return presentacionProceso(nombre)?.nombre ?? nombre;
-  }
-
-  getProcesoClass(nombre: string): string {
-    return presentacionProceso(nombre)?.clase ?? 'default';
-  }
-
-  getProcesoIcon(nombre: string): string {
-    return presentacionProceso(nombre)?.icono ?? 'description';
+  /** Espera a que la vista cree el <canvas> antes de dibujar. */
+  private dibujar(): void {
+    requestAnimationFrame(() => {
+      const canvas = this.canvas()?.nativeElement;
+      if (!canvas) return;
+      this.grafico?.destroy();
+      this.grafico = new Chart(canvas, graficoProcesos(this.procesosData(), this.locale));
+    });
   }
 }
