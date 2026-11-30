@@ -16,6 +16,8 @@ export interface FilaDemanda {
   solicitudes: number;
   /** Parte del total de solicitudes del periodo filtrado. */
   porcentaje: number;
+  /** Solicitudes del periodo base (el último del historial), con las que se compara la estimada. */
+  actual: number | null;
   estimada: number | null;
   variacion: number | null;
   tendencia: Tendencia | null;
@@ -46,6 +48,7 @@ function unir(
       nombre: fila.nombre,
       solicitudes: fila.solicitudes,
       porcentaje: fila.porcentaje,
+      actual: prediccion?.demandaActual ?? null,
       estimada: prediccion?.demandaEstimada ?? null,
       variacion: prediccion?.variacion ?? null,
       tendencia: prediccion?.tendencia ?? null,

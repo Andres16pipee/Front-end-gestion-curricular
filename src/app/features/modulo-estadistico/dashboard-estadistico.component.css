@@ -235,6 +235,12 @@
   margin: 0;
 }
 
+.chart-card mat-card-subtitle {
+  color: white;
+  opacity: 0.85;
+  font-size: var(--text-body-size);
+}
+
 .chart-container {
   position: relative;
   height: 300px;

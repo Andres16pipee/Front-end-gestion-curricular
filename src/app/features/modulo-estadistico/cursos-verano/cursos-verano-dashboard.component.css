@@ -251,6 +251,11 @@
   margin-bottom: 1.5rem;
 }
 
+/* Las tablas de demanda tienen cinco columnas: cada una a todo el ancho */
+.chart-row.tablas {
+  grid-template-columns: 1fr;
+}
+
 .chart-card {
   background: white;
   border-radius: var(--radio-md);

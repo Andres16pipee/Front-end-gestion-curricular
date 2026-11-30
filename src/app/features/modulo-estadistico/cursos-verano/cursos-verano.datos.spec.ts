@@ -75,6 +75,7 @@ describe('cursos-verano.datos', () => {
       nombre: 'Cálculo I',
       solicitudes: 12,
       porcentaje: 60,
+      actual: 12,
       estimada: 16,
       variacion: 4,
       tendencia: 'CRECIENTE',
