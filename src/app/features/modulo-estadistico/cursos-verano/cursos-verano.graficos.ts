@@ -34,8 +34,8 @@ export function graficoPeriodos(
         {
           label: 'Solicitudes',
           data: valores,
-          backgroundColor: valores.map((_, i) => (esEstimada(i) ? conAlfa(COLORS.tertiary, 0.25) : COLORS.tertiary)),
-          borderColor: COLORS.tertiary,
+          backgroundColor: valores.map((_, i) => (esEstimada(i) ? conAlfa(COLORS.primary, 0.25) : COLORS.primary)),
+          borderColor: COLORS.primary,
           borderWidth: valores.map((_, i) => (esEstimada(i) ? 2 : 0)),
           borderRadius: 4,
           borderSkipped: 'start',
@@ -75,8 +75,8 @@ export function graficoMeses(meses: TendenciaTemporal[]): ChartConfiguration<'li
         {
           label: 'Solicitudes',
           data: meses.map((t) => t.solicitudes),
-          borderColor: COLORS.tertiary,
-          backgroundColor: conAlfa(COLORS.tertiary, 0.1),
+          borderColor: COLORS.primary,
+          backgroundColor: conAlfa(COLORS.primary, 0.1),
           borderWidth: 2,
           pointRadius: 4,
           pointHoverRadius: 6,

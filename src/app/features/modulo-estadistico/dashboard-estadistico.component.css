@@ -96,16 +96,17 @@
   border-left-color: var(--notif-exito-borde);
 }
 
-.kpi-warning {
-  border-left-color: var(--color-error);
+/* Estados según la guía de UI: en proceso = primario (no es un error), rechazado = naranja, enviado = terciario */
+.kpi-proceso {
+  border-left-color: var(--primario-70);
 }
 
 .kpi-error {
-  border-left-color: var(--notif-error-titulo);
+  border-left-color: var(--color-error);
 }
 
 .kpi-info {
-  border-left-color: var(--notif-info-borde);
+  border-left-color: var(--color-terciario);
 }
 
 .kpi-secondary {
@@ -138,18 +139,18 @@
   color: white;
 }
 
-.kpi-warning .kpi-icon {
-  background: var(--color-error);
-  color: var(--notif-error-texto); /* blanco sobre amarillo no tiene contraste suficiente */
+.kpi-proceso .kpi-icon {
+  background: var(--primario-70);
+  color: var(--color-primario); /* blanco sobre el lila claro no tiene contraste suficiente */
 }
 
 .kpi-error .kpi-icon {
-  background: var(--notif-error-titulo);
-  color: white;
+  background: var(--color-error);
+  color: var(--notif-error-texto); /* blanco sobre naranja no tiene contraste suficiente */
 }
 
 .kpi-info .kpi-icon {
-  background: var(--notif-info-borde);
+  background: var(--color-terciario);
   color: white;
 }
 

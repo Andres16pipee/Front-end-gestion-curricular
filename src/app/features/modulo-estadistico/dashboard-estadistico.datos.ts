@@ -244,7 +244,7 @@ export function generarKPIs(resumen: ResumenCompleto | null, totalEstudiantes: n
       descripcion: 'Solicitudes en todos los procesos',
     },
     estado('Enviadas', e?.solicitudesEnviadas || 0, 'send', 'info'),
-    estado('En Proceso', e?.solicitudesEnProceso || 0, 'pending', 'warning'),
+    estado('En Proceso', e?.solicitudesEnProceso || 0, 'pending', 'proceso'),
     estado('Aprobadas', e?.solicitudesAprobadas || 0, 'check_circle', 'success'),
     estado('Rechazadas', e?.solicitudesRechazadas || 0, 'cancel', 'error'),
     {

@@ -53,7 +53,7 @@ export function graficoTendencia(datos: EstadisticasPorPeriodoMejoradasResponse)
     type: 'line',
     data: {
       labels: meses,
-      datasets: [serie('Solicitudes', solicitudes, COLORS.tertiary), serie('Aprobadas', aprobadas, COLORS.success)],
+      datasets: [serie('Solicitudes', solicitudes, COLORS.primary), serie('Aprobadas', aprobadas, COLORS.success)],
     },
     options: {
       responsive: true,
@@ -77,8 +77,8 @@ const REJILLA = { color: 'rgba(0, 0, 0, 0.08)' };
 
 /**
  * Solicitudes por programa: barras horizontales de un solo color, de mayor a menor, para que los nombres largos se
- * lean completos. El color no codifica nada (es una sola serie), así que es uno solo. `locale` formatea el porcentaje
- * del tooltip.
+ * lean completos. Los programas son una categoría, no un estado: van en el primario (guía de UI). `locale` formatea el
+ * porcentaje del tooltip.
  */
 export function graficoProgramas(programas: string[], valores: number[], locale: string): ChartConfiguration<'bar'> {
   const filas = programas.map((p, i) => ({ p, v: valores[i] ?? 0 })).sort((a, b) => b.v - a.v);
@@ -90,7 +90,7 @@ export function graficoProgramas(programas: string[], valores: number[], locale:
         {
           label: 'Solicitudes',
           data: filas.map((f) => f.v),
-          backgroundColor: COLORS.tertiary,
+          backgroundColor: COLORS.primary,
           hoverBackgroundColor: COLORS.primaryLight,
           borderRadius: 4,
           borderSkipped: 'start',
@@ -133,8 +133,9 @@ export interface FilaProceso {
 }
 
 /**
- * Estados en el orden en que se apilan y su color. Es el orden que pasa la prueba de daltonismo
- * (verde y naranja no quedan juntos) y los colores son los de los indicadores del panel.
+ * Estados en el orden en que se apilan y su color, según la guía de UI: verde = aprobado, naranja = rechazado,
+ * terciario = enviado (información) y el tono claro del primario = en proceso (en revisión, no es un error). Es el
+ * orden que pasa la prueba de daltonismo (verde y naranja no quedan juntos); son los colores de los indicadores.
  */
 export const ESTADOS_APILADOS: readonly {
   clave: keyof Omit<FilaProceso, 'nombre'>;
@@ -143,8 +144,8 @@ export const ESTADOS_APILADOS: readonly {
 }[] = [
   { clave: 'aprobadas', etiqueta: 'Aprobadas', color: COLORS.success },
   { clave: 'enviadas', etiqueta: 'Enviadas', color: COLORS.tertiary },
-  { clave: 'enProceso', etiqueta: 'En proceso', color: COLORS.error },
-  { clave: 'rechazadas', etiqueta: 'Rechazadas', color: COLORS.errorText },
+  { clave: 'enProceso', etiqueta: 'En proceso', color: COLORS.primaryTint },
+  { clave: 'rechazadas', etiqueta: 'Rechazadas', color: COLORS.error },
 ];
 
 /**

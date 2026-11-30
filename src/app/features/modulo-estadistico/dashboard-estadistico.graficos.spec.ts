@@ -13,7 +13,7 @@ describe('Gráficos del módulo estadístico', () => {
       const config = graficoProgramas(['Telemática', 'Sistemas', 'Electrónica'], [8, 24, 15], 'es-CO');
       expect(config.data.labels).toEqual(['Sistemas', 'Electrónica', 'Telemática']);
       expect(config.data.datasets[0].data).toEqual([24, 15, 8]);
-      expect(config.data.datasets[0].backgroundColor).toBe(COLORS.tertiary);
+      expect(config.data.datasets[0].backgroundColor).toBe(COLORS.primary);
       expect(config.options!.indexAxis).toBe('y');
     });
 

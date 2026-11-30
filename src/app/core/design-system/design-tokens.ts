@@ -11,6 +11,8 @@ export const COLORS = {
   primary: '#000066',
   primaryLight: '#5056AC',
   primaryDark: '#07184A',
+  /** Tono claro del primario (--primario-70): "en proceso" en gráficos, donde el primario puro es muy oscuro. */
+  primaryTint: '#9DA3FE',
   secondary: '#9D0311',
   secondaryLight: '#DB141C',
   secondaryDark: '#690007',
