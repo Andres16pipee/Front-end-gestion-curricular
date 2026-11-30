@@ -77,9 +77,6 @@ export class ApiEndpoints {
     // ===== Endpoint - cursos de verano =====
     CURSOS_VERANO: `${this.BASE_URL}/estadisticas/cursos-verano`,
 
-    // ===== ENDPOINTS OPTIMIZADOS - CURSOS DE VERANO =====
-    CURSOS_VERANO_TENDENCIAS_TEMPORALES: `${this.BASE_URL}/estadisticas/cursos-verano/tendencias-temporales`,
-
     // ===== Reportes (EST-7, paso 9): ?formato=pdf|excel =====
     REPORTES: `${this.BASE_URL}/estadisticas/reportes`,
     CURSOS_VERANO_REPORTES: `${this.BASE_URL}/estadisticas/cursos-verano/reportes`,

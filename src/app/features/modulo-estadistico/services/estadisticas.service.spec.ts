@@ -71,23 +71,6 @@ describe('EstadisticasService - Pruebas Unitarias', () => {
     });
   });
 
-  describe('8. Tendencias de cursos de verano', () => {
-    it('EST-017: Debe obtener tendencias temporales de cursos de verano', (done) => {
-      service.getCursosVeranoTendenciasTemporales({ periodoAcademico: '2026-1', idPrograma: 0 }).subscribe((datos) => {
-        expect(datos.tendenciasTemporales).toEqual([]);
-        done();
-      });
-
-      const req = httpMock.expectOne((request) =>
-        request.url.endsWith('/estadisticas/cursos-verano/tendencias-temporales')
-      );
-      // Aquí idPrograma 0 sí se envía: solo se omiten undefined y null.
-      expect(req.request.params.get('periodoAcademico')).toBe('2026-1');
-      expect(req.request.params.get('idPrograma')).toBe('0');
-      req.flush({ tendenciasTemporales: [] });
-    });
-  });
-
   describe('9. Estadísticas de Cursos de Verano', () => {
     it('EST-018: Debe obtener estadísticas de cursos de verano sin filtros', (done) => {
       service.getCursosVeranoEstadisticas().subscribe(() => done());

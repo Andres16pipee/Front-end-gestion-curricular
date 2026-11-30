@@ -179,15 +179,6 @@ export interface ProcesoDetallado {
 }
 
 /**
- * Interfaz para datos de programa en el dashboard
- */
-export interface ProgramaData {
-  nombre: string;
-  cantidad: number;
-  porcentaje?: number;
-}
-
-/**
  * Interfaz para información de un estado específico
  */
 export interface EstadoInfo {

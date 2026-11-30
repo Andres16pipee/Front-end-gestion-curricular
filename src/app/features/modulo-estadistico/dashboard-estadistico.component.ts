@@ -31,7 +31,6 @@ import { PeriodosAcademicosService } from '@core/services/periodos-academicos.se
 import { esErrorDeAcceso, mensajeErrorDeAcceso } from '@core/utils/http-error.utils';
 import { descargarBlob } from '@core/utils/download.util';
 import { LoadingSpinnerComponent } from '@shared/components/loading-spinner/loading-spinner.component';
-import { EstudiantesPorProgramaComponent } from './components/estudiantes-por-programa/estudiantes-por-programa.component';
 import { EstadisticasPorProcesoComponent } from './components/estadisticas-por-proceso/estadisticas-por-proceso.component';
 import { PeriodoFiltroSelectorComponent } from '@shared/components/periodo-filtro-selector/periodo-filtro-selector.component';
 import { FiltroEstadisticas, KPIData, ResumenCompleto } from '@features/modulo-estadistico/models/generales.model';
@@ -74,7 +73,6 @@ type NombreGrafico = 'chartTendencia' | 'chartDistribucion';
     MatFormFieldModule,
     MatInputModule,
     LoadingSpinnerComponent,
-    EstudiantesPorProgramaComponent,
     EstadisticasPorProcesoComponent,
     PeriodoFiltroSelectorComponent,
   ],

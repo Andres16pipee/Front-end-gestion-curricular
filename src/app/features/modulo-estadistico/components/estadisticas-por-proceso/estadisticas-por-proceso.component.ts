@@ -4,8 +4,6 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatButtonModule } from '@angular/material/button';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatChipsModule } from '@angular/material/chips';
 import { Subscription } from 'rxjs';
 import { EstadisticasService } from '@features/modulo-estadistico/services/estadisticas.service';
 import { EstadisticasPorProcesoResponse, ProcesoDetallado } from '@features/modulo-estadistico/models/generales.model';
@@ -13,7 +11,6 @@ import { EstadisticasPorProcesoResponse, ProcesoDetallado } from '@features/modu
 interface ProcesoData {
   nombre: string;
   nombreFormateado: string;
-  datos: ProcesoDetallado;
   totalSolicitudes: number;
   aprobadas: number;
   rechazadas: number;
@@ -47,15 +44,7 @@ function presentacionProceso(nombre: string): PresentacionProceso | undefined {
 
 @Component({
   selector: 'app-estadisticas-por-proceso',
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatChipsModule,
-  ],
+  imports: [CommonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatButtonModule],
   templateUrl: './estadisticas-por-proceso.component.html',
   styleUrl: './estadisticas-por-proceso.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,10 +57,8 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
   readonly idPrograma = input<number>();
 
   readonly procesosData = signal<ProcesoData[]>([]);
-  readonly fechaConsulta = signal<string | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  mostrarDatosRaw = false;
 
   private subscription: Subscription = new Subscription();
 
@@ -110,7 +97,6 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
 
     const sub = this.estadisticasService.getEstadisticasDetalladasPorProceso(filtros).subscribe({
       next: (response: EstadisticasPorProcesoResponse) => {
-        this.fechaConsulta.set(response.fechaConsulta);
         this.procesosData.set(this.procesarDatos(response.estadisticasPorProceso));
         this.loading.set(false);
       },
@@ -131,7 +117,6 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
         return {
           nombre,
           nombreFormateado: this.formatearNombreProceso(nombre),
-          datos,
           totalSolicitudes: total,
           aprobadas,
           rechazadas: datos.rechazadas || 0,
@@ -153,14 +138,5 @@ export class EstadisticasPorProcesoComponent implements OnInit, OnDestroy, OnCha
 
   getProcesoIcon(nombre: string): string {
     return presentacionProceso(nombre)?.icono ?? 'description';
-  }
-
-  /** Hasta 5 campos del proceso, para la vista de datos detallados. */
-  getDatosKeys(datos: ProcesoDetallado): (keyof ProcesoDetallado)[] {
-    return (Object.keys(datos) as (keyof ProcesoDetallado)[]).slice(0, 5);
-  }
-
-  toggleDatosRaw(): void {
-    this.mostrarDatosRaw = !this.mostrarDatosRaw;
   }
 }

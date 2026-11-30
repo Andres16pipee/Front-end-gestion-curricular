@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -25,30 +25,39 @@ import { EstadisticasService } from '@features/modulo-estadistico/services/estad
 import { esErrorDeAcceso, mensajeErrorDeAcceso } from '@core/utils/http-error.utils';
 import { PeriodoFiltroSelectorComponent } from '@shared/components/periodo-filtro-selector/periodo-filtro-selector.component';
 import { descargarBlob } from '@core/utils/download.util';
-import {
-  AlertaCritica,
-  CursosVeranoResponse,
-  MateriaPrediccion,
-  Recomendacion,
-  TendenciaTemporal,
-} from '@features/modulo-estadistico/models/cursos-verano.model';
+import { CursosVeranoResponse } from '@features/modulo-estadistico/models/cursos-verano.model';
 import { SnackbarService } from '@core/services/snackbar.service';
 import { RecomendacionesCursosVeranoComponent } from './recomendaciones-cursos-verano/recomendaciones-cursos-verano.component';
 import { COLORS, conAlfa } from '@core/design-system/design-tokens';
+import {
+  Tendencia,
+  demandaPorMateria,
+  demandaPorPrograma,
+  etiquetaTendencia,
+  iconoTendencia,
+  mesDeMayorDemanda,
+  proyeccionTotal,
+} from './cursos-verano.datos';
 
 interface FiltrosCursosVerano {
   periodoAcademico?: string;
   idPrograma?: number;
 }
 
-// Registrar todos los componentes de Chart.js
+type Pestana = 'demanda' | 'recomendaciones';
+
 Chart.register(...registerables);
 
+/**
+ * Panel de cursos de verano: para planear la oferta. Muestra la demanda observada por materia,
+ * programa y mes junto con la proyección del backend (regresión lineal sobre la demanda mensual)
+ * y las recomendaciones que se derivan de ella. Los estados de las solicitudes ya están en el
+ * resumen general, así que aquí no se repiten.
+ */
 @Component({
   selector: 'app-cursos-verano-dashboard',
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     MatCardModule,
     MatIconModule,
@@ -67,173 +76,73 @@ export class CursosVeranoDashboardComponent implements OnInit, OnDestroy {
   private estadisticasService = inject(EstadisticasService);
   private snackbar = inject(SnackbarService);
   private fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // ===== PROPIEDADES DE DATOS =====
   readonly data = signal<CursosVeranoResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly ultimaActualizacion = signal<Date>(new Date());
+  readonly pestana = signal<Pestana>('demanda');
 
-  // ===== FILTROS =====
   filtrosForm: FormGroup | null = null;
   readonly programasDisponibles = signal<{ id: number; nombre: string }[]>([]);
-  filtrosAplicados: FiltrosCursosVerano = {};
 
-  // Datos del gráfico de tendencias (el único gráfico: materias y programas se ven en listas)
-  readonly tendenciasTemporalesData = signal<TendenciaTemporal[]>([]);
+  readonly materias = computed(() => demandaPorMateria(this.data()));
+  readonly programas = computed(() => demandaPorPrograma(this.data()));
+  readonly proyeccion = computed(() => proyeccionTotal(this.data()));
+  readonly mesPico = computed(() => mesDeMayorDemanda(this.data()));
+  readonly recomendaciones = computed(() => this.data()?.recomendaciones ?? []);
+  readonly alertasCriticas = computed(() => this.data()?.predicciones?.alertasCriticas ?? []);
+  readonly totalAvisos = computed(() => this.recomendaciones().length + this.alertasCriticas().length);
 
-  activeTab = 'analisis-actual';
-
-  // Predicciones y recomendaciones
-  readonly recomendaciones = signal<Recomendacion[]>([]);
-  readonly alertasCriticas = signal<AlertaCritica[]>([]);
-
-  /** Todas las materias con su predicción, en una sola lista: crecientes, decrecientes y estables. */
-  readonly prediccionesMaterias = computed<MateriaPrediccion[]>(() => {
-    const p = this.data()?.predicciones;
-    return p
-      ? [
-          ...(p.materiasConTendenciaCreciente ?? []),
-          ...(p.materiasConTendenciaDecreciente ?? []),
-          ...(p.materiasEstables ?? []),
-        ]
-      : [];
-  });
-
-  // ===== GRÁFICOS =====
-  chartTendencias: Chart | null = null;
-
-  // ===== SUBSCRIPCIONES =====
-  private readonly destroyRef = inject(DestroyRef);
+  private chartTendencias: Chart | null = null;
 
   ngOnInit(): void {
-    // Inicializar formulario de filtros
     this.filtrosForm = this.fb.group({
       periodoAcademico: [''],
       idPrograma: [''],
     });
 
-    // Cargar programas disponibles
     this.estadisticasService
       .getProgramasDisponibles()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((programas) => this.programasDisponibles.set(programas));
 
-    // Cargar primero las tendencias temporales de forma optimizada para una carga más rápida
-    this.cargarTendenciasTemporalesOptimizadas();
-
-    // Luego cargar todos los datos completos en segundo plano
-    setTimeout(() => {
-      this.cargarDatos();
-    }, 100);
-
-    // El usuario puede refrescar con el botón "Actualizar datos"
+    this.cargarDatos();
   }
 
   ngOnDestroy(): void {
-    this.destruirGraficos();
+    this.destruirGrafico();
   }
 
-  // ===== MÉTODOS DE CARGA DE DATOS =====
+  // ===== Datos =====
 
-  /**
-   * Obtiene los filtros actuales del formulario
-   */
   obtenerFiltrosActuales(): FiltrosCursosVerano {
-    if (!this.filtrosForm) {
-      return {};
-    }
-
-    const formValue = this.filtrosForm.value;
+    const valores = this.filtrosForm?.value ?? {};
     const filtros: FiltrosCursosVerano = {};
-
-    if (formValue.periodoAcademico) {
-      filtros.periodoAcademico = formValue.periodoAcademico;
+    if (valores.periodoAcademico) {
+      filtros.periodoAcademico = valores.periodoAcademico;
     }
-
-    if (formValue.idPrograma) {
-      filtros.idPrograma = formValue.idPrograma;
+    if (valores.idPrograma) {
+      filtros.idPrograma = valores.idPrograma;
     }
-
     return filtros;
-  }
-
-  /**
-   * Aplica los filtros y recarga los datos
-   */
-  aplicarFiltros(): void {
-    this.filtrosAplicados = this.obtenerFiltrosActuales();
-    this.cargarTendenciasTemporalesOptimizadas();
-    this.cargarDatos();
-  }
-
-  /**
-   * Limpia los filtros y recarga los datos
-   */
-  limpiarFiltros(): void {
-    if (this.filtrosForm) {
-      this.filtrosForm.patchValue({
-        periodoAcademico: '',
-        idPrograma: '',
-      });
-    }
-    this.filtrosAplicados = {};
-    this.cargarTendenciasTemporalesOptimizadas();
-    this.cargarDatos();
-  }
-
-  /**
-   * Carga solo las tendencias temporales de forma optimizada (MÁS RÁPIDO)
-   */
-  cargarTendenciasTemporalesOptimizadas(): void {
-    const filtros = this.obtenerFiltrosActuales();
-    this.estadisticasService
-      .getCursosVeranoTendenciasTemporales(filtros)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          // Asignar solo los datos de tendencias temporales
-          this.tendenciasTemporalesData.set(response.tendenciasTemporales || []);
-
-          // Actualizar la gráfica inmediatamente
-          if (this.tendenciasTemporalesData().length > 0) {
-            this.crearGraficaTendencias();
-          }
-        },
-        error: (error) => {
-          // 401/403: cargarDatos() ya muestra el mensaje; no reintentar
-          if (esErrorDeAcceso(error)) {
-            return;
-          }
-          // Fallback: cargar datos completos
-          this.cargarDatos();
-        },
-      });
   }
 
   cargarDatos(): void {
     this.loading.set(true);
     this.error.set(null);
-    const filtros = this.obtenerFiltrosActuales();
     this.estadisticasService
-      .getCursosVeranoEstadisticas(filtros)
+      .getCursosVeranoEstadisticas(this.obtenerFiltrosActuales())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
           this.data.set(response);
-          this.tendenciasTemporalesData.set(response.tendenciasTemporales || []);
-
-          this.recomendaciones.set(response.recomendaciones || []);
-          this.alertasCriticas.set(response.predicciones?.alertasCriticas || []);
-          this.ultimaActualizacion.set(new Date()); // Actualizar timestamp
+          this.ultimaActualizacion.set(new Date());
           this.loading.set(false);
-
-          // Cargar gráficas después de un pequeño delay
-          setTimeout(() => {
-            this.cargarGraficasAsync();
-          }, 200);
+          this.dibujarTendencia();
         },
-        error: (error) => {
+        error: (error: HttpErrorResponse) => {
           this.error.set(
             esErrorDeAcceso(error)
               ? mensajeErrorDeAcceso(error)
@@ -244,117 +153,89 @@ export class CursosVeranoDashboardComponent implements OnInit, OnDestroy {
       });
   }
 
-  refrescarDatos(): void {
-    // Aplicar filtros actuales al refrescar
-    this.filtrosAplicados = this.obtenerFiltrosActuales();
-    this.cargarTendenciasTemporalesOptimizadas();
+  aplicarFiltros(): void {
     this.cargarDatos();
   }
 
-  /** Al volver a "Análisis actual" el <canvas> se crea de nuevo y hay que redibujar la tendencia. */
-  cambiarTab(tab: string): void {
-    this.activeTab = tab;
-    if (tab === 'analisis-actual') {
-      this.cargarGraficasAsync();
+  limpiarFiltros(): void {
+    this.filtrosForm?.patchValue({ periodoAcademico: '', idPrograma: '' });
+    this.cargarDatos();
+  }
+
+  onPeriodoChange(periodo: string): void {
+    this.filtrosForm?.patchValue({ periodoAcademico: periodo });
+  }
+
+  /** Al volver a "Demanda" el <canvas> se crea de nuevo y hay que redibujar la tendencia. */
+  cambiarPestana(pestana: Pestana): void {
+    this.pestana.set(pestana);
+    if (pestana === 'demanda') {
+      this.dibujarTendencia();
     }
   }
 
-  // ===== MÉTODOS PARA ACTUALIZAR GRÁFICAS CON DATOS REALES =====
+  // ===== Presentación =====
 
-  // Método para cargar gráficas de forma asíncrona
-  cargarGraficasAsync(): void {
-    // Cargar gráficas después de que los datos estén listos
-    setTimeout(() => {
-      this.inicializarGraficas();
-    }, 100); // Pequeño delay para asegurar que el DOM esté listo
+  etiquetaTendencia(tendencia: Tendencia): string {
+    return etiquetaTendencia(tendencia);
   }
 
-  inicializarGraficas(): void {
-    if (this.activeTab === 'analisis-actual' && this.tendenciasTemporalesData().length > 0) {
-      this.crearGraficaTendencias();
-    }
+  iconoTendencia(tendencia: Tendencia): string {
+    return iconoTendencia(tendencia);
   }
 
-  // ===== MÉTODOS PARA CREAR GRÁFICAS =====
+  // ===== Gráfico =====
 
-  crearGraficaTendencias(): void {
-    const ctx = document.getElementById('tendenciasChart') as HTMLCanvasElement;
-    if (!ctx) {
-      return;
-    }
-
-    // Destruir gráfica anterior si existe
-    if (this.chartTendencias) {
-      this.chartTendencias.destroy();
-    }
-
-    // NO filtrar meses con solicitudes 0 - mostrar todos los meses del array tendenciasTemporales
-    // Crear nueva gráfica
-    this.chartTendencias = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: this.tendenciasTemporalesData().map((t) => t.mes),
-        datasets: [
-          {
-            label: 'Solicitudes',
-            data: this.tendenciasTemporalesData().map((t) => t.solicitudes),
-            borderColor: COLORS.tertiary,
-            backgroundColor: conAlfa(COLORS.tertiary, 0.1),
-            fill: true,
-            tension: 0.1,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: {
-          duration: 1000, // Animación más rápida
+  /** Espera a que la vista cree el <canvas> (tras el cambio de señales) antes de dibujar. */
+  private dibujarTendencia(): void {
+    requestAnimationFrame(() => {
+      const canvas = document.getElementById('tendenciasChart') as HTMLCanvasElement | null;
+      const meses = this.data()?.tendenciasTemporales ?? [];
+      if (!canvas || meses.length === 0) {
+        return;
+      }
+      this.destruirGrafico();
+      this.chartTendencias = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: meses.map((t) => t.mes),
+          datasets: [
+            {
+              label: 'Solicitudes',
+              data: meses.map((t) => t.solicitudes),
+              borderColor: COLORS.tertiary,
+              backgroundColor: conAlfa(COLORS.tertiary, 0.1),
+              fill: true,
+              tension: 0.1,
+            },
+          ],
         },
-        scales: {
-          y: {
-            beginAtZero: true,
-          },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
         },
-      },
+      });
     });
   }
 
-  // ===== MÉTODOS AUXILIARES =====
-
-  destruirGraficos(): void {
+  private destruirGrafico(): void {
     this.chartTendencias?.destroy();
     this.chartTendencias = null;
   }
 
-  /**
-   * Maneja el cambio de período académico desde el selector
-   */
-  onPeriodoChange(periodo: string): void {
-    if (this.filtrosForm) {
-      this.filtrosForm.patchValue({ periodoAcademico: periodo });
-    }
-  }
+  // ===== Exportación =====
 
-  // ===== MÉTODOS DE EXPORTACIÓN =====
-
-  /**
-   * Genera un nombre de archivo dinámico basado en los filtros aplicados
-   * Formato: estadisticas_cursos_verano_{periodo}_{programa}.{extension}
-   */
+  /** estadisticas_cursos_verano[_{periodo}][_programa_{id}].{extension} */
   generarNombreArchivo(extension: 'pdf' | 'xlsx', filtros: FiltrosCursosVerano): string {
     let nombre = 'estadisticas_cursos_verano';
-
     if (filtros.periodoAcademico) {
-      // Reemplazar guiones por guiones bajos para el nombre de archivo
-      const periodo = filtros.periodoAcademico.replace(/-/g, '_');
-      nombre += `_${periodo}`;
+      nombre += `_${filtros.periodoAcademico.replace(/-/g, '_')}`;
     }
-
     if (filtros.idPrograma !== undefined && filtros.idPrograma !== null) {
       nombre += `_programa_${filtros.idPrograma}`;
     }
-
     return `${nombre}.${extension}`;
   }
 
@@ -387,20 +268,10 @@ export class CursosVeranoDashboardComponent implements OnInit, OnDestroy {
         }
       },
       error: (error: HttpErrorResponse) => {
-        const mensaje = esErrorDeAcceso(error)
-          ? mensajeErrorDeAcceso(error)
-          : `Error al exportar el reporte ${formato}`;
-        this.snackbar.error(mensaje);
+        this.snackbar.error(
+          esErrorDeAcceso(error) ? mensajeErrorDeAcceso(error) : `Error al exportar el reporte ${formato}`
+        );
       },
     });
-  }
-
-  /**
-   * Calcula el porcentaje de un estado respecto al total de solicitudes
-   */
-  calcularPorcentajeEstado(cantidad: number, total: number): number {
-    if (total === 0) return 0;
-    // Redondear a 2 decimales
-    return Math.round((cantidad / total) * 100 * 100) / 100;
   }
 }

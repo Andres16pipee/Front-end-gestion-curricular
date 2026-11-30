@@ -194,6 +194,11 @@
   margin-bottom: 20px;
 }
 
+/* Ocupa las dos columnas: con muchos programas el gráfico necesita ancho */
+.chart-card-ancho {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 992px) {
   .estadisticas-grid {
     grid-template-columns: 1fr;

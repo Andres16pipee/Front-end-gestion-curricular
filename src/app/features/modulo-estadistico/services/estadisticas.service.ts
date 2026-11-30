@@ -15,7 +15,7 @@ import {
   EstadisticasPorProgramaMejoradasResponse,
   EstadisticasPorPeriodoMejoradasResponse,
 } from '../models/mejoradas.model';
-import { CursosVeranoResponse, TendenciaTemporal } from '../models/cursos-verano.model';
+import { CursosVeranoResponse } from '../models/cursos-verano.model';
 
 @Injectable({
   providedIn: 'root',
@@ -273,38 +273,6 @@ export class EstadisticasService {
     }
 
     return this.http.get<CursosVeranoResponse>(ApiEndpoints.MODULO_ESTADISTICO.CURSOS_VERANO, { params });
-  }
-
-  /**
-   * Obtiene solo las tendencias temporales de cursos de verano (OPTIMIZADO)
-   * GET /api/estadisticas/cursos-verano/tendencias-temporales
-   *
-   * Parámetros opcionales (mismos que getCursosVeranoEstadisticas):
-   * - periodoAcademico: formato "YYYY-P" (ej: "2025-2")
-   * - idPrograma: ID del programa académico
-   *
-   * Carga más rápida, solo datos temporales.
-   *
-   * @param filtros Filtros opcionales: periodoAcademico, idPrograma
-   * @returns Observable con las tendencias temporales de cursos de verano
-   */
-  getCursosVeranoTendenciasTemporales(
-    filtros: { periodoAcademico?: string; idPrograma?: number } = {}
-  ): Observable<{ tendenciasTemporales: TendenciaTemporal[] }> {
-    let params = new HttpParams();
-
-    if (filtros.periodoAcademico) {
-      params = params.set('periodoAcademico', filtros.periodoAcademico);
-    }
-
-    if (filtros.idPrograma !== undefined && filtros.idPrograma !== null) {
-      params = params.set('idPrograma', filtros.idPrograma.toString());
-    }
-
-    return this.http.get<{ tendenciasTemporales: TendenciaTemporal[] }>(
-      ApiEndpoints.MODULO_ESTADISTICO.CURSOS_VERANO_TENDENCIAS_TEMPORALES,
-      { params }
-    );
   }
 
   // ===== MÉTODOS PARA ENDPOINTS MEJORADOS =====

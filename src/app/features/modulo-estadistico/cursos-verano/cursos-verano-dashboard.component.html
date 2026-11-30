@@ -1,10 +1,9 @@
-<!-- ===== HEADER DEL DASHBOARD ===== -->
 <div class="dashboard-header">
   <div class="header-content">
     <div class="header-text">
-      <div class="dashboard-title">Panel de cursos de verano</div>
-      <p class="dashboard-subtitle">Análisis y proyección de la demanda</p>
-      @if (!loading()) {
+      <h2 class="dashboard-title">Panel de cursos de verano</h2>
+      <p class="dashboard-subtitle">Demanda observada y proyección para planear la oferta</p>
+      @if (!loading() && data()) {
         <div class="last-update">
           <mat-icon>schedule</mat-icon>
           Última actualización: {{ ultimaActualizacion() | date: 'short' }}
@@ -12,8 +11,8 @@
       }
     </div>
     <div class="header-actions">
-      <button mat-raised-button color="primary" (click)="refrescarDatos()" [disabled]="loading()">
-        <mat-icon [class.fa-spin]="loading()">refresh</mat-icon>
+      <button mat-raised-button color="primary" (click)="cargarDatos()" [disabled]="loading()">
+        <mat-icon>refresh</mat-icon>
         {{ loading() ? 'Actualizando...' : 'Actualizar' }}
       </button>
       <button mat-stroked-button color="primary" (click)="exportarPDF()" [disabled]="loading() || !data()">
@@ -28,28 +27,6 @@
   </div>
 </div>
 
-<!-- ===== LOADING SPINNER ===== -->
-@if (loading()) {
-  <div class="loading-indicator">
-    <mat-spinner diameter="40"></mat-spinner>
-    <span>Actualizando datos...</span>
-  </div>
-}
-
-<!-- ===== ERROR MESSAGE ===== -->
-@if (error() && !loading()) {
-  <div class="error-container">
-    <mat-icon class="error-icon">error</mat-icon>
-    <h3>Error al cargar los datos</h3>
-    <p>{{ error() }}</p>
-    <button mat-raised-button color="primary" (click)="cargarDatos()">
-      <mat-icon>refresh</mat-icon>
-      Reintentar
-    </button>
-  </div>
-}
-
-<!-- ===== FILTROS ===== -->
 <mat-card class="filters-card">
   <mat-card-header>
     <mat-card-title>
@@ -61,7 +38,6 @@
     @if (filtrosForm) {
       <form [formGroup]="filtrosForm" (ngSubmit)="aplicarFiltros()">
         <div class="filters-grid">
-          <!-- Filtro por Período Académico -->
           <div class="filter-item">
             <app-periodo-filtro-selector
               label="Período Académico"
@@ -72,16 +48,13 @@
             >
             </app-periodo-filtro-selector>
           </div>
-          <!-- Filtro por Programa -->
           <div class="filter-item">
             <mat-form-field appearance="outline">
               <mat-label>Programa</mat-label>
               <mat-select formControlName="idPrograma">
                 <mat-option value="">Todos los programas</mat-option>
-                @for (programa of programasDisponibles(); track programa.id || $index) {
-                  <mat-option [value]="programa.id">
-                    {{ programa.nombre }}
-                  </mat-option>
+                @for (programa of programasDisponibles(); track programa.id) {
+                  <mat-option [value]="programa.id">{{ programa.nombre }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -102,403 +75,193 @@
   </mat-card-content>
 </mat-card>
 
-<!-- ===== CONTENIDO PRINCIPAL ===== -->
-@if (!loading() && data(); as datos) {
-  <div class="dashboard-container">
-    <div class="dashboard-content">
-      <!-- ===== KPIs PRINCIPALES ===== -->
-      <div class="kpis-section">
-        <h2 class="section-title">
-          <mat-icon>dashboard</mat-icon>
-          Indicadores Principales
-        </h2>
-        <div class="kpis-grid">
-          <mat-card class="kpi-card total-solicitudes">
-            <mat-card-header>
-              <mat-card-title>
-                <mat-icon>description</mat-icon>
-                Total Solicitudes
-              </mat-card-title>
-            </mat-card-header>
-            <mat-card-content>
-              <div class="kpi-value">{{ datos.resumen.totalSolicitudes }}</div>
-              <div class="kpi-description">Solicitudes de cursos de verano</div>
-            </mat-card-content>
-          </mat-card>
-          <mat-card class="kpi-card materias-unicas">
-            <mat-card-header>
-              <mat-card-title>
-                <mat-icon>school</mat-icon>
-                Materias Únicas
-              </mat-card-title>
-            </mat-card-header>
-            <mat-card-content>
-              <div class="kpi-value">{{ datos.resumen.materiasUnicas }}</div>
-              <div class="kpi-description">Materias ofertadas</div>
-            </mat-card-content>
-          </mat-card>
-          <mat-card class="kpi-card programas-participantes">
-            <mat-card-header>
-              <mat-card-title>
-                <mat-icon>people</mat-icon>
-                Programas Participantes
-              </mat-card-title>
-            </mat-card-header>
-            <mat-card-content>
-              <div class="kpi-value">{{ datos.resumen.programasParticipantes }}</div>
-              <div class="kpi-description">Programas con solicitudes</div>
-            </mat-card-content>
-          </mat-card>
-          <mat-card class="kpi-card tasa-aprobacion">
-            <mat-card-header>
-              <mat-card-title>
-                <mat-icon>check_circle</mat-icon>
-                Tasa de Aprobación
-              </mat-card-title>
-            </mat-card-header>
-            <mat-card-content>
-              <div class="kpi-value">{{ datos.resumen.tasaAprobacion | number: '1.0-2' }}%</div>
-              <div class="kpi-description">Porcentaje de aprobación</div>
-            </mat-card-content>
-          </mat-card>
-        </div>
-        <!-- ===== TABS PRINCIPALES ===== -->
-        <div class="dashboard-tabs">
-          <button
-            (click)="cambiarTab('analisis-actual')"
-            [class.active]="activeTab === 'analisis-actual'"
-            class="tab-button"
-          >
-            Análisis Actual
-          </button>
-          <button (click)="cambiarTab('predicciones')" [class.active]="activeTab === 'predicciones'" class="tab-button">
-            Predicciones
-          </button>
-          <button
-            (click)="cambiarTab('recomendaciones')"
-            [class.active]="activeTab === 'recomendaciones'"
-            class="tab-button"
-          >
-            Recomendaciones
-          </button>
-        </div>
-        <!-- ===== CONTENIDO DE ANÁLISIS ACTUAL ===== -->
-        @if (activeTab === 'analisis-actual') {
-          <div class="tab-content">
-            <!-- ===== GRÁFICOS DE ANÁLISIS ===== -->
-            <div class="charts-section">
-              <div class="chart-row">
-                <mat-card class="chart-card">
-                  <mat-card-header>
-                    <mat-card-title>
-                      <mat-icon>menu_book</mat-icon>
-                      Top Materias por Demanda
-                    </mat-card-title>
-                  </mat-card-header>
-                  <mat-card-content>
-                    <!-- Solo la lista: las cifras exactas (el gráfico repetía lo mismo) -->
-                    @if (datos && datos.topMaterias && datos.topMaterias.length > 0) {
-                      <div class="chart-data">
-                        @for (materia of datos.topMaterias; track materia) {
-                          <div class="materia-item">
-                            <div class="materia-nombre">{{ materia.nombre }}</div>
-                            <div class="materia-solicitudes">{{ materia.solicitudes }} solicitudes</div>
-                            <div class="materia-porcentaje">{{ materia.porcentaje | number: '1.0-2' }}%</div>
-                          </div>
-                        }
-                      </div>
-                    } @else {
-                      <div class="no-data">No hay datos disponibles</div>
-                    }
-                  </mat-card-content>
-                </mat-card>
-                <mat-card class="chart-card">
-                  <mat-card-header>
-                    <mat-card-title>
-                      <mat-icon>school</mat-icon>
-                      Análisis por Programa
-                    </mat-card-title>
-                  </mat-card-header>
-                  <mat-card-content>
-                    @if (datos && datos.analisisPorPrograma && datos.analisisPorPrograma.length > 0) {
-                      <div class="chart-data">
-                        @for (programa of datos.analisisPorPrograma; track programa) {
-                          <div class="programa-item">
-                            <div class="programa-nombre">{{ programa.nombre }}</div>
-                            <div class="programa-solicitudes">{{ programa.solicitudes }} solicitudes</div>
-                            <div class="programa-porcentaje">{{ programa.porcentaje | number: '1.0-2' }}%</div>
-                          </div>
-                        }
-                      </div>
-                    } @else {
-                      <div class="no-data">No hay datos disponibles</div>
-                    }
-                  </mat-card-content>
-                </mat-card>
-              </div>
-              <div class="chart-row">
-                <mat-card class="chart-card full-width">
-                  <mat-card-header>
-                    <mat-card-title>
-                      <mat-icon>show_chart</mat-icon>
-                      Tendencias Temporales
-                    </mat-card-title>
-                  </mat-card-header>
-                  <mat-card-content>
-                    <div class="chart-content">
-                      <!-- Mostrar loading mientras se carga la gráfica -->
-                      @if (loading()) {
-                        <div class="chart-loading"><mat-spinner diameter="20"></mat-spinner> Cargando gráfica...</div>
-                      }
-                      <!-- Canvas para la gráfica -->
-                      @if (!loading() && tendenciasTemporalesData() && tendenciasTemporalesData().length > 0) {
-                        <canvas id="tendenciasChart" width="400" height="200"> </canvas>
-                      }
-                      <!-- Mostrar datos si no hay gráfica -->
-                      @if (
-                        !loading() &&
-                        datos &&
-                        datos.tendenciasTemporales &&
-                        datos.tendenciasTemporales.length > 0 &&
-                        !tendenciasTemporalesData().length
-                      ) {
-                        <div class="tendencias-data">
-                          @for (tendencia of datos.tendenciasTemporales; track tendencia) {
-                            <div class="tendencia-card">
-                              <div class="tendencia-mes">{{ tendencia.mes }}</div>
-                              <div class="tendencia-solicitudes">{{ tendencia.solicitudes }} solicitudes</div>
-                              <div class="tendencia-porcentaje">{{ tendencia.porcentaje | number: '1.0-2' }}%</div>
-                            </div>
-                          }
-                        </div>
-                      }
-                      <!-- Mensaje si no hay datos -->
-                      @if (
-                        !loading() && (!datos || !datos.tendenciasTemporales || datos.tendenciasTemporales.length === 0)
-                      ) {
-                        <div class="no-data">No hay datos de tendencias temporales disponibles</div>
-                      }
-                    </div>
-                  </mat-card-content>
-                </mat-card>
-              </div>
-            </div>
-            <!-- ===== ESTADOS DE SOLICITUDES ===== -->
-            <div class="estados-section">
-              <h3 class="section-title">
-                <mat-icon>assignment</mat-icon>
-                Estados de Solicitudes
-              </h3>
-              <div class="estados-grid">
-                <mat-card class="estado-card aprobada">
-                  <mat-card-content>
-                    <div class="estado-header">
-                      <mat-icon>check_circle</mat-icon>
-                      <span class="estado-nombre">Aprobada</span>
-                    </div>
-                    <div class="estado-valor">{{ datos.estadosSolicitudes.APROBADA || 0 }}</div>
-                    @if (datos.resumen.totalSolicitudes) {
-                      <div class="estado-porcentaje">
-                        {{
-                          calcularPorcentajeEstado(
-                            datos.estadosSolicitudes.APROBADA || 0,
-                            datos.resumen.totalSolicitudes || 0
-                          ) | number: '1.0-2'
-                        }}%
-                      </div>
-                    }
-                  </mat-card-content>
-                </mat-card>
-                <mat-card class="estado-card enviada">
-                  <mat-card-content>
-                    <div class="estado-header">
-                      <mat-icon>send</mat-icon>
-                      <span class="estado-nombre">Enviada</span>
-                    </div>
-                    <div class="estado-valor">{{ datos.estadosSolicitudes.ENVIADA || 0 }}</div>
-                    @if (datos.resumen.totalSolicitudes) {
-                      <div class="estado-porcentaje">
-                        {{
-                          calcularPorcentajeEstado(
-                            datos.estadosSolicitudes.ENVIADA || 0,
-                            datos.resumen.totalSolicitudes || 0
-                          ) | number: '1.0-2'
-                        }}%
-                      </div>
-                    }
-                  </mat-card-content>
-                </mat-card>
-                <mat-card class="estado-card en-proceso">
-                  <mat-card-content>
-                    <div class="estado-header">
-                      <mat-icon>hourglass_empty</mat-icon>
-                      <span class="estado-nombre">En Proceso</span>
-                    </div>
-                    <!-- ACTUALIZADO: Usar EN_PROCESO directamente, con fallback a suma de APROBADA_FUNCIONARIO + APROBADA_COORDINADOR para compatibilidad -->
-                    <div class="estado-valor">
-                      {{
-                        datos.estadosSolicitudes.EN_PROCESO ||
-                          (datos.estadosSolicitudes.APROBADA_FUNCIONARIO || 0) +
-                            (datos.estadosSolicitudes.APROBADA_COORDINADOR || 0)
-                      }}
-                    </div>
-                    @if (datos.resumen.totalSolicitudes) {
-                      <div class="estado-porcentaje">
-                        {{
-                          calcularPorcentajeEstado(
-                            datos.estadosSolicitudes.EN_PROCESO ||
-                              (datos.estadosSolicitudes.APROBADA_FUNCIONARIO || 0) +
-                                (datos.estadosSolicitudes.APROBADA_COORDINADOR || 0),
-                            datos.resumen.totalSolicitudes || 0
-                          ) | number: '1.0-2'
-                        }}%
-                      </div>
-                    }
-                  </mat-card-content>
-                </mat-card>
-                <mat-card class="estado-card rechazada">
-                  <mat-card-content>
-                    <div class="estado-header">
-                      <mat-icon>cancel</mat-icon>
-                      <span class="estado-nombre">Rechazada</span>
-                    </div>
-                    <div class="estado-valor">{{ datos.estadosSolicitudes.RECHAZADA || 0 }}</div>
-                    @if (datos.resumen.totalSolicitudes) {
-                      <div class="estado-porcentaje">
-                        {{
-                          calcularPorcentajeEstado(
-                            datos.estadosSolicitudes.RECHAZADA || 0,
-                            datos.resumen.totalSolicitudes || 0
-                          ) | number: '1.0-2'
-                        }}%
-                      </div>
-                    }
-                  </mat-card-content>
-                </mat-card>
-              </div>
-            </div>
-          </div>
-        }
-      </div>
-      <!-- ===== CONTENIDO DE PREDICCIONES ===== -->
-      @if (activeTab === 'predicciones') {
-        <div class="tab-content predicciones-content">
-          <!-- ===== RESUMEN: demanda, confiabilidad y meses de mayor demanda (antes repartido en dos tarjetas) ===== -->
-          <div class="predicciones-resumen">
-            <mat-card class="resumen-card">
-              <mat-card-header>
-                <mat-card-title>
-                  <mat-icon>psychology</mat-icon>
-                  Resumen de Predicciones
-                </mat-card-title>
-              </mat-card-header>
-              <mat-card-content>
-                <div class="resumen-grid">
-                  <div class="resumen-item">
-                    <div class="resumen-label">Demanda Estimada Próximo Período</div>
-                    <div class="resumen-valor">{{ datos.predicciones.demandaEstimadaProximoPeriodo }}</div>
-                  </div>
-                  <div class="resumen-item">
-                    <div class="resumen-label">Confiabilidad</div>
-                    <div
-                      class="resumen-valor confiabilidad"
-                      [class]="'confiabilidad-' + datos.predicciones.confiabilidad.toLowerCase()"
-                    >
-                      {{ datos.predicciones.confiabilidad }}
-                    </div>
-                  </div>
-                  @if (datos.predicciones.prediccionesTemporales; as temporales) {
-                    <div class="resumen-item">
-                      <div class="resumen-label">Mes de Mayor Demanda</div>
-                      <div class="resumen-valor">
-                        {{ temporales.mesPico }} ({{ temporales.demandaActualMesPico }} solicitudes)
-                      </div>
-                    </div>
-                    <div class="resumen-item">
-                      <div class="resumen-label">Meses Recomendados para Ofertar</div>
-                      <div class="resumen-valor">{{ temporales.mesesRecomendados.join(', ') }}</div>
-                    </div>
-                  }
-                </div>
-              </mat-card-content>
-            </mat-card>
-          </div>
-          <!-- ===== POR MATERIA Y POR PROGRAMA: actual, estimada, variación y tendencia ===== -->
-          <div class="predicciones-charts">
-            <div class="chart-row">
-              <mat-card class="chart-card">
-                <mat-card-header>
-                  <mat-card-title>
-                    <mat-icon>menu_book</mat-icon>
-                    Predicciones por Materia
-                  </mat-card-title>
-                </mat-card-header>
-                <mat-card-content>
-                  <!-- Todas las materias (crecientes, decrecientes y estables) en una sola lista -->
-                  @if (prediccionesMaterias().length > 0) {
-                    <div class="predicciones-programas">
-                      @for (materia of prediccionesMaterias(); track materia.nombre) {
-                        <div class="prediccion-programa-card">
-                          <div class="programa-nombre">{{ materia.nombre }}</div>
-                          <div class="demanda-actual">Actual: {{ materia.demandaActual }}</div>
-                          <div class="demanda-estimada">Estimada: {{ materia.demandaEstimada }}</div>
-                          <div class="variacion">
-                            Variación: {{ materia.variacion > 0 ? '+' : '' }}{{ materia.variacion }}
-                          </div>
-                          <div class="tendencia" [ngClass]="'tendencia-' + materia.tendencia.toLowerCase()">
-                            {{ materia.tendencia }}
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  } @else {
-                    <div class="no-data">No hay datos de predicciones disponibles</div>
-                  }
-                </mat-card-content>
-              </mat-card>
-              <mat-card class="chart-card">
-                <mat-card-header>
-                  <mat-card-title>
-                    <mat-icon>school</mat-icon>
-                    Predicciones por Programa
-                  </mat-card-title>
-                </mat-card-header>
-                <mat-card-content>
-                  @if (datos.predicciones.todasLasPrediccionesPorPrograma?.length) {
-                    <div class="predicciones-programas">
-                      @for (programa of datos.predicciones.todasLasPrediccionesPorPrograma; track programa.nombre) {
-                        <div class="prediccion-programa-card">
-                          <div class="programa-nombre">{{ programa.nombre }}</div>
-                          <div class="demanda-actual">Actual: {{ programa.demandaActual }}</div>
-                          <div class="demanda-estimada">Estimada: {{ programa.demandaEstimada }}</div>
-                          <div class="variacion">
-                            Variación: {{ programa.variacion > 0 ? '+' : '' }}{{ programa.variacion }}
-                          </div>
-                          <div class="tendencia" [ngClass]="'tendencia-' + programa.tendencia.toLowerCase()">
-                            {{ programa.tendencia }}
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  } @else {
-                    <div class="no-data">No hay datos de predicciones disponibles</div>
-                  }
-                </mat-card-content>
-              </mat-card>
-            </div>
-          </div>
-        </div>
-      }
-    </div>
-    <!-- ===== CONTENIDO DE RECOMENDACIONES ===== -->
-    @if (activeTab === 'recomendaciones') {
-      <div class="tab-content">
-        <app-recomendaciones-cursos-verano
-          [recomendaciones]="recomendaciones()"
-          [alertasCriticas]="alertasCriticas()"
-        />
-      </div>
-    }
+@if (loading()) {
+  <div class="loading-indicator">
+    <mat-spinner diameter="40"></mat-spinner>
+    <span>Cargando datos...</span>
   </div>
 }
-<!-- Cierre dashboard-content -->
+
+@if (error() && !loading()) {
+  <div class="error-container">
+    <mat-icon class="error-icon">error</mat-icon>
+    <h3>Error al cargar los datos</h3>
+    <p>{{ error() }}</p>
+    <button mat-raised-button color="primary" (click)="cargarDatos()">
+      <mat-icon>refresh</mat-icon>
+      Reintentar
+    </button>
+  </div>
+}
+
+@if (!loading() && data(); as datos) {
+  <section class="kpis-grid" aria-label="Indicadores de cursos de verano">
+    <mat-card class="kpi-card">
+      <mat-card-content>
+        <p class="kpi-titulo"><mat-icon>description</mat-icon> Solicitudes</p>
+        <p class="kpi-value">{{ datos.resumen.totalSolicitudes | number }}</p>
+        <p class="kpi-description">En el periodo y programa filtrados</p>
+      </mat-card-content>
+    </mat-card>
+    <mat-card class="kpi-card">
+      <mat-card-content>
+        <p class="kpi-titulo"><mat-icon>menu_book</mat-icon> Materias solicitadas</p>
+        <p class="kpi-value">{{ datos.resumen.materiasUnicas | number }}</p>
+        <p class="kpi-description">Materias distintas con al menos una solicitud</p>
+      </mat-card-content>
+    </mat-card>
+    <mat-card class="kpi-card">
+      <mat-card-content>
+        <p class="kpi-titulo"><mat-icon>check_circle</mat-icon> Tasa de aprobación</p>
+        <p class="kpi-value">{{ datos.resumen.tasaAprobacion | number: '1.0-1' }} %</p>
+        <p class="kpi-description">Solicitudes con aprobación final</p>
+      </mat-card-content>
+    </mat-card>
+    <mat-card class="kpi-card kpi-proyeccion">
+      <mat-card-content>
+        <p class="kpi-titulo"><mat-icon>insights</mat-icon> Demanda estimada</p>
+        @if (proyeccion(); as p) {
+          <p class="kpi-value">{{ p.estimada | number }}</p>
+          <p class="kpi-description">
+            Próximo periodo ({{ p.porcentajeVariacion > 0 ? '+' : '' }}{{ p.porcentajeVariacion }} % frente al actual)
+          </p>
+        } @else {
+          <p class="kpi-value">—</p>
+          <p class="kpi-description">Sin solicitudes para proyectar</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+  <div class="dashboard-tabs" role="tablist" aria-label="Secciones del panel de cursos de verano">
+    <button
+      type="button"
+      role="tab"
+      class="tab-button"
+      [class.active]="pestana() === 'demanda'"
+      [attr.aria-selected]="pestana() === 'demanda'"
+      (click)="cambiarPestana('demanda')"
+    >
+      Demanda
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="tab-button"
+      [class.active]="pestana() === 'recomendaciones'"
+      [attr.aria-selected]="pestana() === 'recomendaciones'"
+      (click)="cambiarPestana('recomendaciones')"
+    >
+      Recomendaciones
+      @if (totalAvisos() > 0) {
+        <span class="contador">{{ totalAvisos() }}</span>
+      }
+    </button>
+  </div>
+
+  @if (pestana() === 'demanda') {
+    <div class="tab-content" role="tabpanel">
+      <div class="chart-row">
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title><mat-icon>menu_book</mat-icon> Demanda por materia</mat-card-title>
+            <mat-card-subtitle>Las 10 materias más solicitadas</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <ng-container *ngTemplateOutlet="tablaDemanda; context: { filas: materias(), columna: 'Materia' }" />
+          </mat-card-content>
+        </mat-card>
+        <mat-card class="chart-card">
+          <mat-card-header>
+            <mat-card-title><mat-icon>school</mat-icon> Demanda por programa</mat-card-title>
+            <mat-card-subtitle>Programas de los estudiantes que solicitan</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <ng-container *ngTemplateOutlet="tablaDemanda; context: { filas: programas(), columna: 'Programa' }" />
+          </mat-card-content>
+        </mat-card>
+      </div>
+
+      <mat-card class="chart-card">
+        <mat-card-header>
+          <mat-card-title><mat-icon>show_chart</mat-icon> Solicitudes por mes</mat-card-title>
+          @if (mesPico(); as pico) {
+            <mat-card-subtitle>
+              Mes de mayor demanda: {{ pico.mes }} ({{ pico.solicitudes | number }} solicitudes)
+            </mat-card-subtitle>
+          }
+        </mat-card-header>
+        <mat-card-content>
+          @if (mesPico()) {
+            <div class="chart-container">
+              <canvas id="tendenciasChart" aria-label="Gráfico de solicitudes de cursos de verano por mes"></canvas>
+            </div>
+          } @else {
+            <p class="no-data">No hay solicitudes para los filtros seleccionados.</p>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <p class="nota-metodo">
+        <mat-icon>info</mat-icon>
+        La demanda estimada se calcula con una regresión lineal sobre las solicitudes de cada mes del periodo y se
+        limita a entre el 80 % y el 200 % de la demanda actual. Con menos de dos meses de datos es una estimación
+        conservadora.
+      </p>
+    </div>
+  }
+
+  @if (pestana() === 'recomendaciones') {
+    <div class="tab-content" role="tabpanel">
+      <app-recomendaciones-cursos-verano [recomendaciones]="recomendaciones()" [alertasCriticas]="alertasCriticas()" />
+    </div>
+  }
+}
+
+<ng-template #tablaDemanda let-filas="filas" let-columna="columna">
+  @if (filas.length > 0) {
+    <div class="tabla-scroll">
+      <table class="tabla-demanda">
+        <thead>
+          <tr>
+            <th scope="col">{{ columna }}</th>
+            <th scope="col" class="num">Solicitudes</th>
+            <th scope="col" class="num">Estimada</th>
+            <th scope="col">Tendencia</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of filas; track fila.nombre) {
+            <tr>
+              <th scope="row">{{ fila.nombre }}</th>
+              <td class="num">
+                {{ fila.solicitudes | number }}
+                <span class="porcentaje">{{ fila.porcentaje | number: '1.0-1' }} %</span>
+              </td>
+              <td class="num">
+                @if (fila.estimada !== null) {
+                  {{ fila.estimada | number }}
+                  <span class="porcentaje">{{ fila.variacion > 0 ? '+' : '' }}{{ fila.variacion }}</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td>
+                @if (fila.tendencia) {
+                  <span class="tendencia" [class]="'tendencia tendencia-' + fila.tendencia.toLowerCase()">
+                    <mat-icon>{{ iconoTendencia(fila.tendencia) }}</mat-icon>
+                    {{ etiquetaTendencia(fila.tendencia) }}
+                  </span>
+                } @else {
+                  —
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="no-data">No hay datos para los filtros seleccionados.</p>
+  }
+</ng-template>

@@ -23,7 +23,9 @@ export interface ProgramaPrediccion {
 export interface PrediccionesTemporales {
   mesPico: string;
   demandaActualMesPico: number;
+  /** El backend la calcula como un 20 % fijo sobre el mes pico: no se muestra. */
   demandaEstimadaMesPico: number;
+  /** Lista fija en el backend (julio, agosto, septiembre), no sale de los datos: no se muestra. */
   mesesRecomendados: string[];
 }
 
@@ -36,11 +38,9 @@ export interface PrediccionesCursosVerano {
   todasLasPrediccionesPorPrograma: ProgramaPrediccion[]; // Lista completa de todos los programas
   programasConTendenciaDecreciente: ProgramaPrediccion[];
   prediccionesTemporales: PrediccionesTemporales;
-  // recomendacionesFuturas ahora está en el nivel superior como 'recomendaciones'
+  /** Valor fijo en el backend ("MEDIA" o "BAJA" si el cálculo falla), no una medida del modelo: no se muestra. */
   confiabilidad: 'ALTA' | 'MEDIA' | 'BAJA';
   fechaPrediccion: string;
-  // metodologia eliminado (campo técnico innecesario)
-  // Nuevos campos para la pestaña de Recomendaciones
   estadisticasRecomendaciones?: EstadisticasRecomendaciones;
   alertasCriticas?: AlertaCritica[];
 }

@@ -54,7 +54,6 @@ describe('EstadisticasPorProcesoComponent', () => {
     expect(procesos[0].nombreFormateado).toBe('Reingreso de Estudiante');
     expect(procesos[1].nombreFormateado).toBe('Homologación de Asignaturas');
     expect(procesos[2].nombreFormateado).toBe('Pruebas ECAES');
-    expect(component.fechaConsulta()).toBe(respuesta.fechaConsulta);
   });
 
   it('pone 0 en los conteos que faltan', () => {
@@ -140,18 +139,5 @@ describe('EstadisticasPorProcesoComponent', () => {
       'verified',
       'school',
     ]);
-  });
-
-  it('muestra hasta 5 campos del detalle y alterna la vista de datos', () => {
-    expect(component.getDatosKeys(detalle('Reingreso', 3, 1))).toEqual([
-      'proceso',
-      'totalSolicitudes',
-      'aprobadas',
-      'rechazadas',
-      'enProceso',
-    ]);
-    expect(component.mostrarDatosRaw).toBeFalse();
-    component.toggleDatosRaw();
-    expect(component.mostrarDatosRaw).toBeTrue();
   });
 });

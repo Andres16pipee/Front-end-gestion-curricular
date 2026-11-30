@@ -196,8 +196,8 @@
               }
             </mat-card-content>
           </mat-card>
-          <!-- Por programa: solicitudes (gráfico) y estudiantes (lista) -->
-          <mat-card class="chart-card">
+          <!-- Por programa: qué programa genera más solicitudes -->
+          <mat-card class="chart-card chart-card-ancho">
             <mat-card-header>
               <mat-card-title>Solicitudes por Programa</mat-card-title>
             </mat-card-header>
@@ -207,11 +207,6 @@
               </div>
             </mat-card-content>
           </mat-card>
-          <app-estudiantes-por-programa
-            [periodoAcademico]="filtros().periodoAcademico"
-            [idPrograma]="filtros().idPrograma"
-          >
-          </app-estudiantes-por-programa>
         </div>
       </div>
       <!-- Información de Actualización -->
