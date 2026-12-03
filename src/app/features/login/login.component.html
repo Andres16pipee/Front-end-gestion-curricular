@@ -91,13 +91,25 @@
           <p class="error-message">{{ errorMensaje() }}</p>
         }
 
-        <a class="login-register" routerLink="/register">Registrarse</a>
+        <!-- No hay registro abierto: las cuentas las crean el Administrador y el Coordinador -->
+        <p class="login-sin-cuenta">¿No tiene cuenta? Solicítela al coordinador de su programa.</p>
       </form>
     </div>
   </div>
 
-  <div class="login-right">
-    <div class="overlay"></div>
-    <img src="assets/images/Pintura-FIET.jpg" alt="Mural Universidad del Cauca" class="login-image" />
-  </div>
+  <aside class="login-right" aria-label="Facultad de Ingeniería Electrónica y Telecomunicaciones">
+    <img
+      src="assets/images/Pintura-FIET.jpg"
+      alt="Mural de la Facultad de Ingeniería Electrónica y Telecomunicaciones"
+      class="login-image"
+      fetchpriority="high"
+    />
+    <div class="login-right-texto">
+      <span class="login-right-linea" aria-hidden="true"></span>
+      <p class="login-right-facultad">Facultad de Ingeniería Electrónica y Telecomunicaciones</p>
+      <p class="login-right-lema">
+        Homologaciones, reingresos, paz y salvo, ECAES y cursos de verano en un solo lugar.
+      </p>
+    </div>
+  </aside>
 </div>

@@ -1,10 +1,11 @@
 /* Login - Sistema de Diseño TIC Universidad del Cauca */
 .login-wrapper {
   display: flex;
-  height: 100vh;
+  /* min-height y no height: en pantallas bajas (1366×768) la tarjeta no se corta, la página crece */
+  min-height: 100vh;
   width: 100%;
   font-family: var(--font-body);
-  overflow: hidden;
+  overflow-x: hidden;
   position: relative;
 }
 
@@ -172,29 +173,26 @@ mat-form-field mat-icon {
   font-size: var(--text-body2-size);
 }
 
-/* Link registrar - Color primario TIC */
-.login-register {
-  margin-top: 1rem;
-  display: inline-block;
-  color: var(--color-primario);
-  text-decoration: none;
-  font-weight: 600;
-  font-family: var(--font-body);
-  transition: color 0.3s;
+.login-sin-cuenta {
+  margin: 0.5rem 0 0;
+  color: var(--neutro-600);
+  font-size: var(--text-body2-size);
 }
 
-.login-register:hover {
-  color: var(--color-terciario);
-  text-decoration: underline;
-}
-
+/*
+ * Columna derecha: foto del mural con un corte diagonal hacia el formulario.
+ * El corte va en el contenedor, así la foto y el degradado quedan recortados igual.
+ */
 .login-right {
-  flex: 1;
-  position: relative;
+  flex: 1.1;
+  /* Ocupa siempre la ventana, aunque el formulario haga scroll en pantallas bajas */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
+  background: var(--color-primario);
   animation: slideRight 0.8s ease forwards;
 }
 
@@ -209,34 +207,63 @@ mat-form-field mat-icon {
   }
 }
 
-/* Overlay centrado entre formulario e imagen - Color primario TIC */
-.overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: color-mix(in srgb, var(--color-primario) 40%, transparent);
-  z-index: 1;
-  pointer-events: none;
-}
-
-/* Imagen mural profesional */
+/* El mural está a la izquierda de la foto: se encuadra ahí y no en el centro */
 .login-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.9);
-  clip-path: polygon(0 0, 85% 0, 100% 25%, 85% 50%, 100% 75%, 85% 100%, 0 100%);
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  transition: transform 1s ease;
+  object-position: 15% 50%;
 }
 
-.login-right:hover .login-image {
-  transform: scale(1.05);
+/* Degradado institucional de abajo hacia arriba: da contraste al texto y deja ver el mural arriba */
+.login-right::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-primario-dark) 95%, transparent) 0%,
+    color-mix(in srgb, var(--color-primario) 70%, transparent) 35%,
+    color-mix(in srgb, var(--color-primario) 15%, transparent) 70%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.login-right-texto {
+  position: absolute;
+  z-index: 1;
+  left: 16%;
+  right: 3rem;
+  bottom: 3.5rem;
+  color: var(--blanco);
+}
+
+.login-right-linea {
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-bottom: 1rem;
+  background: var(--color-secundario-light);
+}
+
+.login-right-facultad {
+  margin: 0 0 0.5rem;
+  max-width: 26ch;
+  font-family: var(--font-display);
+  font-size: var(--text-h1-size);
+  line-height: var(--text-h1-line);
+  font-weight: 700;
+}
+
+.login-right-lema {
+  margin: 0;
+  max-width: 42ch;
+  font-size: var(--text-subtitulo-size);
+  line-height: 1.5;
+  opacity: 0.9;
 }
 
 /* Spinner en el botón */
@@ -265,12 +292,12 @@ mat-form-field mat-icon {
 
   .login-left {
     flex: none;
-    min-height: 60vh;
+    min-height: 100vh;
   }
 
+  /* En celular la foto solo empuja el formulario hacia abajo */
   .login-right {
-    flex: none;
-    min-height: 40vh;
+    display: none;
   }
 
   .login-content {
