@@ -1,10 +1,10 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   OnInit,
   OnDestroy,
+  effect,
   inject,
   signal,
   viewChild,
@@ -54,7 +54,7 @@ import { LoginRespuesta } from '@core/models/usuario-sesion.model';
   styleUrls: ['./login.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
+export class LoginComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
@@ -81,6 +81,23 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       password: ['', [Validators.required, Validators.minLength(8)]],
       remember: [false],
     });
+
+    // Botón de Google: se dibuja cada vez que cambia el contenedor. Al hidratar, Angular reemplaza la vista
+    // prerenderizada del login, y un botón dibujado en el contenedor anterior se pierde con ella.
+    effect(() => {
+      const contenedor = this.botonGoogle()?.nativeElement;
+      if (!contenedor) {
+        return;
+      }
+      this.googleIdentity
+        .mostrarBoton(contenedor, (credencial) => this.onLoginGoogle(credencial))
+        .then((mostrado) => {
+          // Un contenedor que ya salió de la página no cambia la disponibilidad: lo decide el actual
+          if (contenedor === this.botonGoogle()?.nativeElement) {
+            this.googleDisponible.set(mostrado);
+          }
+        });
+    });
   }
 
   ngOnInit(): void {
@@ -102,16 +119,6 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       });
     }
-  }
-
-  ngAfterViewInit(): void {
-    const contenedor = this.botonGoogle()?.nativeElement;
-    if (!contenedor) {
-      return;
-    }
-    this.googleIdentity
-      .mostrarBoton(contenedor, (credencial) => this.onLoginGoogle(credencial))
-      .then((mostrado) => this.googleDisponible.set(mostrado));
   }
 
   /** Google ya autenticó la cuenta; el backend verifica que sea institucional, registrada y activa. */

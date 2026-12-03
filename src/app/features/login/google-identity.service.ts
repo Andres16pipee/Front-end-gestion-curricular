@@ -51,6 +51,11 @@ export class GoogleIdentityService {
     }
     try {
       const google = await this.cargarScript();
+      // Al hidratar, Angular puede reemplazar la vista prerenderizada del login mientras carga el script:
+      // si este contenedor ya salió de la página, lo dibuja el componente nuevo y no este.
+      if (!contenedor.isConnected) {
+        return false;
+      }
       google.initialize({
         client_id: environment.googleClientId,
         callback: ({ credential }) => this.zona.run(() => alIniciar(credential)),
